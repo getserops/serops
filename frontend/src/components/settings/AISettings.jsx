@@ -12,6 +12,7 @@ import {
     FaExclamationTriangle, FaBolt
 } from 'react-icons/fa';
 import { toast } from 'react-toastify';
+import { describeRequestError } from '../../utils/apiError';
 import { useTranslation } from 'react-i18next';
 import SettingsService from '../../services/settings.service';
 import CollapsibleSection from './CollapsibleSection';
@@ -104,7 +105,7 @@ const AISettings = () => {
             setShowProviderModal(false);
             fetchData(); // Refresh list
         } catch (error) {
-            toast.error(error.response?.data?.error || t('ai.providerSaveFailed'));
+            toast.error(describeRequestError(error, t('ai.providerSaveFailed')));
         } finally {
             setSaving(false);
         }
@@ -231,7 +232,7 @@ const AISettings = () => {
             const keysData = await SettingsService.getAPIKeys();
             setApiKeys(keysData);
         } catch (error) {
-            toast.error(error.response?.data?.error || t('ai.keySaveFailed'));
+            toast.error(describeRequestError(error, t('ai.keySaveFailed')));
         } finally {
             setSavingKey(prev => ({ ...prev, [provider.name]: false }));
         }
@@ -268,7 +269,7 @@ const AISettings = () => {
                 toast.error(result.error || t('ai.testFailed'));
             }
         } catch (error) {
-            toast.error(error.response?.data?.error || t('ai.testFailed'));
+            toast.error(describeRequestError(error, t('ai.testFailed')));
         } finally {
             setTesting(prev => ({ ...prev, [providerName]: false }));
         }
@@ -400,9 +401,16 @@ const AISettings = () => {
                                         </td>
                                         <td>
                                             <div className="d-flex flex-column gap-2">
-                                                {provider.is_active ?
-                                                    <Badge bg="success" className="align-self-start">{t('common.active')}</Badge> :
-                                                    <Badge bg="secondary" className="align-self-start">{t('common.inactive')}</Badge>
+                                                {/* "Active" only once this organisation has set the
+                                                    provider up (a key, or the URL alone for a keyless
+                                                    one such as Ollama). `is_active` only says the
+                                                    provider is offered, so a fresh install showed every
+                                                    provider "Active" with no key (track 1, finding 3). */}
+                                                {!provider.is_active ?
+                                                    <Badge bg="secondary" className="align-self-start">{t('common.inactive')}</Badge> :
+                                                    keyStatus.hasKey ?
+                                                        <Badge bg="success" className="align-self-start">{t('common.active')}</Badge> :
+                                                        <Badge bg="secondary" className="align-self-start" data-testid={`provider-not-set-up-${provider.name}`}>{t('ai.notSetUp')}</Badge>
                                                 }
                                                 {keyStatus.badge && <div className="mt-1">{keyStatus.badge}</div>}
                                             </div>

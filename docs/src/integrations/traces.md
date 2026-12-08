@@ -120,6 +120,21 @@ curl https://your-serops-host/api/traces/keys/ \
   -H "Authorization: Token $SEROPS_ADMIN_TOKEN"
 ```
 
+## Which project reads a span
+
+- Traces are set up once for the organisation: an ingest key (above) or
+  a trace provider (below). There is no trace setting on a project.
+- An analysis of a project reads the traces in which one of the
+  project's services takes part, matched by the **exact service name**
+  (`service.name`, or one of the aliases below). A project with no
+  service reads no traces. Check that the names your SDKs send match
+  the service names in the project.
+- Spans that carry `project_name` are read only by that project, and
+  spans that carry an environment only by analyses of that environment.
+  Spans without them are read by every project that has a service of
+  that name, in every environment. When two projects have a service of
+  the same name, set `project_name` on their spans.
+
 ## Field Aliases
 
 SerOps auto-detects the service name from any of the following
@@ -137,7 +152,8 @@ semantic conventions), `deployment.environment`, `env` or
 An analysis of one environment reads only that environment's spans
 (`prod` counts as `production`) and the spans that name no
 environment; likewise for the project, so two projects that both have
-an `api` service no longer share spans. Set
+an `api` service share no spans, provided the spans carry
+`project_name`. Set
 `deployment.environment.name` on every service (for example
 `OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=production`) so
 staging traffic stays out of production analyses.

@@ -11,6 +11,27 @@ from .models import (
 )
 
 
+class ServiceURLField(serializers.CharField):
+    """A URL the server calls on a service the operator runs (Ollama, an
+    OpenAI-compatible gateway): any host name, so a Compose service name such
+    as ``http://ollama:11434/v1`` is accepted (``URLField`` wants a dot in the
+    host). Cloud metadata endpoints stay refused (``validate_service_url``)."""
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault('max_length', 200)  # the models' URLField length
+        super().__init__(**kwargs)
+
+    def to_internal_value(self, data):
+        value = super().to_internal_value(data).strip()
+        if value:
+            from Utils.url_validator import validate_service_url
+            try:
+                validate_service_url(value)
+            except ValueError as exc:
+                raise serializers.ValidationError(str(exc))
+        return value
+
+
 class AIModelProviderSerializer(serializers.ModelSerializer):
     """Serializer for AI model providers."""
     
@@ -22,6 +43,7 @@ class AIModelProviderSerializer(serializers.ModelSerializer):
             'display_name',
             'is_active',
             'requires_api_key',
+            'api_base_url',
             'default_model',
             'adapter_class',
             'rate_limits',
@@ -34,6 +56,12 @@ class AIModelProviderSerializer(serializers.ModelSerializer):
         extra_kwargs = {
             'name': {'validators': []}
         }
+
+    # Edit Config sent api_base_url and got 200, but the field was not in
+    # ``fields``: the URL was dropped and the form opened empty (review week
+    # 27 Nov, track 1, finding 1). Every organisation without its own Base
+    # URL calls this one, so it gets the same check.
+    api_base_url = ServiceURLField(required=False, allow_blank=True, allow_null=True)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -151,21 +179,9 @@ class APIKeyCreateUpdateSerializer(serializers.Serializer):
     # Optional: keyless providers (Ollama) save only a base_url. The length
     # check depends on the provider, so the view applies it.
     api_key = serializers.CharField(max_length=500, required=False, allow_blank=True)
-    base_url = serializers.URLField(required=False, allow_blank=True, allow_null=True)
-
-    def validate_base_url(self, value):
-        """The AI provider is called at this URL with the organisation's key.
-
-        It was saved with only a URL format check, so it could point at a
-        cloud metadata endpoint (security review 2026-11, finding 3).
-        """
-        if value:
-            from Utils.url_validator import validate_outbound_url
-            try:
-                validate_outbound_url(value)
-            except ValueError as exc:
-                raise serializers.ValidationError(str(exc))
-        return value
+    # The AI provider is called at this URL with the organisation's key, so
+    # cloud metadata endpoints are refused (security review 2026-11, finding 3).
+    base_url = ServiceURLField(required=False, allow_blank=True, allow_null=True)
 
 
 class WebhookTestSerializer(serializers.Serializer):
@@ -196,7 +212,7 @@ class AIConnectionTestSerializer(serializers.Serializer):
     provider_name = serializers.CharField(max_length=100)
     api_key = serializers.CharField(max_length=500, required=False)
     # Test a base URL before saving it (Ollama and other self-hosted endpoints).
-    base_url = serializers.URLField(required=False, allow_blank=True)
+    base_url = ServiceURLField(required=False, allow_blank=True)
 
 
 class IssueSettingsSerializer(serializers.ModelSerializer):

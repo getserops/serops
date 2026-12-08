@@ -2,6 +2,7 @@
  "schema": "serops-demo-chat/1",
  "title": "Fleet: fleet-redis rejects writes",
  "batch": "fleet-K7-r1",
+ "text_days_from_capture": -1,
  "model": "claude-sonnet-5-5",
  "produced": {
   "how": "Asked on 19 Nov 2026 through SerOps's own chat endpoint on a local instance loaded with this seed, with the model named above. Questions and answers are verbatim. Token counts are the usage the provider returned, as SerOps recorded it (the intent-classification call of a turn is included in that turn); cost is SerOps's figure at the public price of 2 USD per million input tokens and 10 USD per million output tokens.",
@@ -10,7 +11,8 @@
   "tokens_input": 87632,
   "tokens_output": 5374,
   "cost_usd": "0.229004",
-  "title": "The title is a label written for the demo's chat list. In the product a session is titled with the first 50 characters of its first question, which is the same for all three."
+  "title": "The title is a label written for the demo's chat list. In the product a session is titled with the first 50 characters of its first question, which is the same for all three.",
+  "text_dates": "The dates written in the answers are those of the instance the chat was asked on (19 Nov), whose seed had moved the analyses one day back from the capture; the loader moves them with the analyses (demo_seed_loader.shift_chat)."
  },
  "messages": [
   {

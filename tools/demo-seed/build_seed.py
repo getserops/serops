@@ -1122,6 +1122,64 @@ def trace_section(capture_dir, manifest, batch_data, timeline, window_end):
     return section
 
 
+# --------------------------------------------------------------------------
+# Rollout lines that name one image twice
+# --------------------------------------------------------------------------
+# kube-state-metrics gives a starting container's image as the pod spec writes
+# it for one scrape, then as the runtime resolved it; SerOps before !252 stored
+# that as "image docker.io/library/python:3.12-slim -> python:3.12-slim". The
+# seed stores what SerOps with !252 writes. _image_key is the same as
+# backend/integrations/kubernetes_state.py's.
+
+_DOCKER_HUB = ('docker.io', 'index.docker.io', 'registry-1.docker.io')
+RX_ROLLOUT_IMAGE = re.compile(r'^image (\S+) -> (\S+)$')
+
+
+def _image_key(ref):
+    ref = str(ref).strip()
+    first, sep, rest = ref.partition('/')
+    if sep and ('.' in first or ':' in first or first == 'localhost'):
+        registry, path = first.lower(), rest
+    else:
+        registry, path = 'docker.io', ref
+    if registry in _DOCKER_HUB:
+        registry = 'docker.io'
+        if '/' not in path:
+            path = 'library/' + path
+    name, _, digest = path.partition('@')
+    if not digest and ':' not in name.rsplit('/', 1)[-1]:
+        name += ':latest'
+    return '%s/%s%s' % (registry, name, '@' + digest if digest else '')
+
+
+def same_image(a, b):
+    return _image_key(a) == _image_key(b)
+
+
+def same_image_rollouts(data):
+    """Rewrite, in place, each stored rollout detail whose image part names one
+    image twice, as SerOps now writes it. Runs on the captured text, before any
+    renaming (the rename map turns docker.io into the demo registry). Returns
+    how many details changed."""
+    changed = 0
+    for key in ('metrics', 'metrics_summary'):
+        lifecycle = (data.get(key) or {}).get('container_lifecycle') or {}
+        for change in lifecycle.get('changes') or []:
+            parts, same = [], None
+            for part in str(change.get('detail') or '').split(', '):
+                m = RX_ROLLOUT_IMAGE.match(part)
+                if m and same_image(m.group(1), m.group(2)):
+                    same = m.group(2)
+                else:
+                    parts.append(part)
+            if same is None:
+                continue
+            change['detail'] = (', '.join(parts) if parts else
+                                'spec changed, image unchanged (%s): a configuration or environment change' % same)
+            changed += 1
+    return changed
+
+
 def build_seed(estate, tag, captures, runtime, rmap, max_lines=MAX_LOG_LINES):
     """(seed document, facts for index.json and the reports) for one analysis."""
     directory = os.path.join(captures, estate, tag)
@@ -1165,6 +1223,7 @@ def build_seed(estate, tag, captures, runtime, rmap, max_lines=MAX_LOG_LINES):
             cited_cicd += list(sources.get('cicd') or []) + list(sources.get('code') or [])
     data['cicd_logs'], cicd_stats = trim_cicd(data.get('cicd_logs') or [], cited_cicd, max_lines)
     trim.update(cicd_stats)
+    trim['rollouts_same_image'] = same_image_rollouts(data)
 
     batch_id = batch.get('batch_id')
     issues = [issue_row(i, estate, batch_id) for i in run_issues]

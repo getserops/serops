@@ -157,7 +157,13 @@
       "showMore": "Afficher plus",
       "showLess": "Afficher moins",
       "allClear": "Tout va bien : aucun problème ouvert",
-      "allClearHint": "Sentinel continue de surveiller logs, métriques, traces et déploiements. Les nouveaux problèmes apparaîtront ici en premier."
+      "allClearHint": "Sentinel continue de surveiller logs, métriques, traces et déploiements. Les nouveaux problèmes apparaîtront ici en premier.",
+      "setupTitle": "Rien n'est encore surveillé",
+      "setupHint": "SerOps trouve les problèmes une fois ces éléments connectés :",
+      "setupAi": "Un modèle d'IA",
+      "setupLogs": "Une source de logs",
+      "setupProject": "Un projet",
+      "setupService": "Un service dans un projet"
     },
     "overviewSubtitle": "Ce qui est cassé, pourquoi, et quoi faire.",
     "autoRefresh": "En direct · actualisé chaque minute",
@@ -825,7 +831,9 @@
       "untitled": "Problème sans titre"
     },
     "tabsLabel": "Source des données du lot",
-    "tabCodeChanges": "Modifications du code"
+    "tabCodeChanges": "Modifications du code",
+    "lineTime": "{{written}} = {{here}}",
+    "lineTimeTitle": "L'heure écrite dans la ligne de log, et le même instant dans votre fuseau horaire."
   },
   "timeline": {
     "title": "Chronologie de l’analyse",
@@ -1386,7 +1394,8 @@
     "saveProvider": "Enregistrer le fournisseur",
     "budgetUsedAria": "{{pct}} % du budget mensuel utilisé",
     "budgetInputAria": "Budget IA mensuel en USD",
-    "warnPctAria": "Seuil d'alerte du budget en pourcentage"
+    "warnPctAria": "Seuil d'alerte du budget en pourcentage",
+    "notSetUp": "Non configuré"
   },
   "security": {
     "title": "Sécurité",
@@ -1988,7 +1997,8 @@
     "cpuUsage": "Utilisation CPU",
     "memoryUsageOverTime": "Utilisation mémoire dans le temps",
     "cpuUsageOverTime": "Utilisation CPU dans le temps",
-    "averageUsage": "Utilisation moyenne",
+    "peakAverage": "Moyenne de la courbe",
+    "peakAverageHint": "La courbe du graphique, moyennée sur la fenêtre : à chaque instant, le service le plus chargé. La moyenne de chaque service est dans « Par service ».",
     "criticalThreshold": "Critique (90%)",
     "warningThreshold": "Avertissement (70%)",
     "noMetricsTitle": "Aucune métrique pour ce lot",
@@ -2718,7 +2728,10 @@
       "traces": "Aucun fournisseur de traces configuré pour l'instant."
     },
     "emptyTracesNote": "Les traces envoyées via OTLP sont toujours utilisées.",
-    "emptyDefaultNote": "Le fournisseur par défaut du système est utilisé jusqu'à ce que vous en ajoutiez un.",
+    "emptyNoDefault": {
+      "logs": "Il n'y a pas de stockage de logs par défaut : ajoutez-en un pour que les analyses puissent lire vos logs.",
+      "metrics": "Il n'y a pas de source de métriques par défaut : ajoutez-en une pour que les analyses puissent lire vos métriques."
+    },
     "liveTestedTitle": "Testé en conditions réelles : {{detail}}"
   },
   "batchTimelineChart": {

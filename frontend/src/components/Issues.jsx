@@ -1095,7 +1095,7 @@ const Issues = () => {
                                 <FaChartLine className="me-2" size={12} />{t('issues.panel.openAnalysis')}
                               </Dropdown.Item>
                             )}
-                            <Dropdown.Item onClick={() => handleSolutionClick(issue)}>
+                            <Dropdown.Item onClick={() => handleSolutionClick(issue)} {...lock}>
                               <FaCog className="me-2" size={12} />{t('issues.panel.askAI')}
                             </Dropdown.Item>
                             <Dropdown.Item onClick={() => handleCopyId(issue.id)}>

@@ -161,6 +161,13 @@
     color: var(--primary);
 }
 
+/* The posted issue also carries the "user" class (it sits on the right):
+   its time must not take the user bubble's white, which vanished on the
+   light card. */
+.message-bubble.issue-context .message-time {
+    color: var(--text-tertiary);
+}
+
 .message-sender {
     font-size: var(--text-sm);
     font-weight: var(--font-semibold);
@@ -563,7 +570,9 @@
     gap: 8px;
     margin: 16px 0 8px 0;
     padding: 8px 12px;
-    background: linear-gradient(135deg, #f5f7fa 0%, #e4e8eb 100%);
+    /* Tokens, so the heading of a posted issue reads in dark too (it was a
+       light grey box with dark text on the dark theme). */
+    background: var(--bg-sunken);
     border-radius: 6px;
     border-left: 3px solid var(--primary, #4361ee);
 }
@@ -578,7 +587,7 @@
 
 .section-header strong {
     font-weight: 600;
-    color: #333;
+    color: var(--text-primary);
 }
 
 /* ============ HIGHLIGHT.JS THEME (VS Code Dark+) ============ */

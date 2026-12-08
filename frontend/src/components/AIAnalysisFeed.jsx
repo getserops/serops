@@ -76,7 +76,7 @@ const AIAnalysisFeed = ({ data, loading }) => {
                         >
                             <span className="feed-when" title={formatAbsolute(item.analyzed_at, { fallback: '' })}>
                                 <span>{formatDayMonth(item.analyzed_at, { fallback: '' })}</span>
-                                <span>{formatTime(item.analyzed_at, { seconds: false, fallback: '' })}</span>
+                                <span>{formatTime(item.analyzed_at, { seconds: false, zone: true, fallback: '' })}</span>
                             </span>
                             <p className="feed-summary glance-clamp-2">{item.summary || t('dashboard.noSummary', 'Analysis completed')}</p>
                             <span className="feed-severity">

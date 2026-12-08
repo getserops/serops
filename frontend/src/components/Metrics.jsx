@@ -6,7 +6,7 @@ import "./Data.css";
 import { useNavigate, useParams } from "react-router-dom";
 import { FiBarChart2 } from "react-icons/fi";
 import PageHeader from "./PageHeader";
-import { format, parse } from "date-fns";
+import { asServerUtc, formatAbsolute, formatTime, zoneLabel } from "../utils/dates";
 import DataService from "../services/data.service";
 import MetricsInsights, { deriveInsights } from "./MetricsInsights";
 import {
@@ -205,27 +205,14 @@ const Metrics = () => {
   const memoryAverageValue = calculateAverage(memoryMetrics);
   const cpuAverageValue = calculateAverage(cpuMetrics);
 
+  // Through utils/dates, in the user's zone: ticks as a clock, the tooltip
+  // and the "cleared on" date with the zone. Metric points come without a
+  // zone and are UTC (asServerUtc); date-fns read them as local time.
   const formatTimestamp = (timestamp, isTick = false) => {
-    try {
-      // Handle batch metadata timestamps (ISO format from backend)
-      if (!isTick && typeof timestamp === 'string' && timestamp.includes('T')) {
-        const date = new Date(timestamp);
-        return format(date, "MMM dd, yyyy HH:mm");
-      }
-
-      // Handle chart timestamps (existing logic)
-      const parsedDate = parse(timestamp, "dd/MM/yyyy HH:mm:ss", new Date());
-      if (isNaN(parsedDate)) {
-        return format(
-          new Date(timestamp),
-          isTick ? "HH:mm:ss" : "dd/MM/yyyy HH:mm:ss"
-        );
-      }
-      return format(parsedDate, isTick ? "HH:mm:ss" : "dd/MM/yyyy HH:mm:ss");
-    } catch (error) {
-      console.error("Error formatting timestamp:", error);
-      return timestamp;
-    }
+    const value = asServerUtc(timestamp);
+    return isTick
+      ? formatTime(value, { fallback: String(timestamp ?? '') })
+      : formatAbsolute(value, { fallback: String(timestamp ?? '') });
   };
 
   const sortedMemoryMetricsForChart = [...memoryMetrics].sort(
@@ -280,7 +267,7 @@ const Metrics = () => {
                 <Col md={8}>
                   <Card className="h-100 metrics-chart-card">
                     <Card.Body>
-                      <h3 className="metrics-card-title">{t('metrics.memoryUsageOverTime')}</h3>
+                      <h3 className="metrics-card-title">{t('metrics.memoryUsageOverTime')} ({zoneLabel()})</h3>
                       <div style={{ height: "300px" }}>
                         <ResponsiveContainer width="100%" height={250}>
                           <AreaChart
@@ -378,7 +365,7 @@ const Metrics = () => {
                 <Col md={4}>
                   <Card className="h-100 metrics-chart-card">
                     <Card.Body className="d-flex flex-column justify-content-center align-items-center">
-                      <h3 className="metrics-card-title mb-3">{t('metrics.averageUsage')}</h3>
+                      <h3 className="metrics-card-title mb-3">{t('metrics.peakAverage')}</h3>
                       <div className="text-center">
                         <div
                           style={{
@@ -413,6 +400,12 @@ const Metrics = () => {
                             {levelLabel(memoryAverageValue, "memory")}
                           </span>
                         </div>
+                        {/* What the gauge averages: the chart's line, which is
+                            the busiest service at each moment. It is not the
+                            average of the services in "By service". */}
+                        <p className="small text-muted mb-0 mt-2 metrics-average-hint" data-testid="memory-average-hint">
+                          {t('metrics.peakAverageHint')}
+                        </p>
                       </div>
                     </Card.Body>
                   </Card>
@@ -430,7 +423,7 @@ const Metrics = () => {
                 <Col md={8}>
                   <Card className="h-100 metrics-chart-card">
                     <Card.Body>
-                      <h3 className="metrics-card-title">{t('metrics.cpuUsageOverTime')}</h3>
+                      <h3 className="metrics-card-title">{t('metrics.cpuUsageOverTime')} ({zoneLabel()})</h3>
                       <div style={{ height: "300px" }}>
                         <ResponsiveContainer width="100%" height={250}>
                           <AreaChart
@@ -529,7 +522,7 @@ const Metrics = () => {
                 <Col md={4}>
                   <Card className="h-100 metrics-chart-card">
                     <Card.Body className="d-flex flex-column justify-content-center align-items-center">
-                      <h3 className="metrics-card-title mb-3">{t('metrics.averageUsage')}</h3>
+                      <h3 className="metrics-card-title mb-3">{t('metrics.peakAverage')}</h3>
                       <div className="text-center">
                         <div
                           style={{
@@ -567,6 +560,12 @@ const Metrics = () => {
                             {levelLabel(cpuAverageValue, "cpu")}
                           </span>
                         </div>
+                        {/* What the gauge averages: the chart's line, which is
+                            the busiest service at each moment. It is not the
+                            average of the services in "By service". */}
+                        <p className="small text-muted mb-0 mt-2 metrics-average-hint" data-testid="cpu-average-hint">
+                          {t('metrics.peakAverageHint')}
+                        </p>
                       </div>
                     </Card.Body>
                   </Card>

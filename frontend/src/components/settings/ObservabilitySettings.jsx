@@ -678,7 +678,9 @@ function ProviderPanel({ capability, integrations, onRefresh }) {
                 <div className="text-center py-5 text-muted">
                     <FaPlug size={40} className="mb-2 opacity-50" />
                     <p>{t(`observabilitySettings.empty.${capability}`)}</p>
-                    <p className="small">{capability === "traces" ? t("observabilitySettings.emptyTracesNote") : t("observabilitySettings.emptyDefaultNote")}</p>
+                    {/* No default store exists: nothing is read until one is added
+                        (track 1, finding 2: it said "Using system default"). */}
+                    <p className="small">{capability === "traces" ? t("observabilitySettings.emptyTracesNote") : t(`observabilitySettings.emptyNoDefault.${capability}`)}</p>
                 </div>
             ) : (
                 <div>

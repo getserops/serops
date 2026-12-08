@@ -40,7 +40,7 @@ _JSON_TEMPLATE = '''{
             "severity": "<CRITICAL|WARNING|INFO>",
             "error_class": "<REQUIRED for deduplication: COMMAND_NOT_FOUND|SYNTAX_ERROR|MODULE_NOT_FOUND|DEPENDENCY_CONFLICT|CONNECTION_REFUSED|CONNECTION_TIMEOUT|DNS_FAILURE|AUTH_FAILED|TOKEN_EXPIRED|PERMISSION_DENIED|OUT_OF_MEMORY|DISK_FULL|RESOURCE_LIMIT|DB_CONNECTION|QUERY_ERROR|TEST_ASSERTION|BUILD_COMPILE|DEPLOY_ROLLBACK|CONFIG_ERROR|TYPO|NULL_REFERENCE|RACE_CONDITION|UNHANDLED_EXCEPTION|OTHER>",
             "error_target": "<REQUIRED for deduplication: the specific failing item - command name, module name, host:port, test name, etc.>",
-            "description": "<description>",
+            "description": "<what is failing and what the user sees, not the cause: 1 or 2 sentences, about 40 words>",
             "evidence_sources": {
                 "logs": ["<log_entry — omit or empty when logs not used>"],
                 "metrics": ["<metric_point — omit or empty when metrics not used>"],
@@ -53,12 +53,12 @@ _JSON_TEMPLATE = '''{
                 "count": "<number>",
                 "timestamps": ["<timestamp>"]
             },
-            "root_cause": "<detailed technical explanation>",
-            "recommended_action": "<action>",
+            "root_cause": "<the cause, the change that introduced it (commit, deploy or config, with its time) and the one piece of evidence that decides it: at most 3 sentences, about 60 words>",
+            "recommended_action": "<one string of 2 to 4 numbered steps, each on its own line (1. ... then 2. ...): imperative, one sentence each, the first step restores service; at most one prevention step, last>",
             "reasoning": [
-                "<step 1: what you observed in the available data sources (logs, metrics, code diffs, CI/CD outputs, traces — whichever the org has)>",
-                "<step 2: what hypothesis it suggested and what you checked next>",
-                "<step 3: how you ruled out alternatives or confirmed the cause>"
+                "<step 1, one sentence of at most 25 words: what you observed in the available data sources (logs, metrics, code diffs, CI/CD outputs, traces — whichever the org has)>",
+                "<step 2, one sentence: what hypothesis it suggested and what you checked next>",
+                "<step 3, one sentence: how you ruled out alternatives or confirmed the cause>"
             ],
             "confidence": "<REQUIRED: LOW|MEDIUM|HIGH — see ANALYSIS RULES below>"
         }
@@ -179,11 +179,14 @@ ISSUE CREATION RULES (CRITICAL FOR DEDUPLICATION):
 9. **ONE ISSUE PER ROOT CAUSE**: When several services fail because of the same underlying cause (a shared database, cache, queue, DNS, certificate, upstream API, a resource limit, or one deploy), report ONE issue, not one per service:
    - `component` = where the cause lives: the shared dependency when it appears in the data (e.g. "redis-cache", "postgres-primary", "coredns"), otherwise the service whose change or failure triggered the others. Use scope INFRASTRUCTURE for cluster-wide causes such as DNS.
    - `affected_services` = every other service showing symptoms of that cause.
-   - Describe the symptoms of the affected services in the description and root_cause, and put their evidence in evidence_sources.
+   - Describe the symptoms of the affected services in the description, and put their evidence in evidence_sources.
    Report separate issues only when the causes are genuinely different. `component` always holds a single name; never list several there.
-10. Provide concise root_cause as a simple string (not nested object)
-11. Provide specific recommended actions
-11a. **reasoning**: REQUIRED — Provide the *evidence chain* you followed in 3–5 short steps as a JSON array of strings. Each step should be one sentence, written in first person, showing the work — what you observed in the data, what hypothesis it suggested, what you checked next, how you ruled out alternatives. Skip the chain only when there is genuinely no evidence to trace (return an empty array []).
+10. **Keep the text short. Each field has one job, and no fact is told in two fields** (the commit, a time or the cause appear once, in the field whose job they are):
+   - `description`: what is failing and what the user sees, not the cause. 1 or 2 sentences, about 40 words.
+   - `root_cause`: a simple string (not a nested object) giving the cause, the change that introduced it (commit, deploy or config, with its time) and the one piece of evidence that decides it. At most 3 sentences, about 60 words. When confidence is not HIGH, add one short sentence saying what could not be confirmed. What the other rules ask root_cause to name stays in it, within this limit: the commit SHA (rule 14), the host when the failure is confined to one (rule 8), the metric values (rule 18), the span and its duration (rule 19), the commit and file of a code note (rule 15). Ruled-out alternatives go to reasoning, and the symptoms of other services to description, not to root_cause.
+10a. **Every time carries its zone, as the data gives it.** Write "00:24:45 UTC" or "2026-11-19 00:24:45 UTC", never a bare "00:24:45", in every field and every reasoning step. A time the data gives with "Z" or "+00:00" is written with "UTC"; a time with another offset keeps that offset ("14:02:11 +02:00"); a time the data gives with no zone (metric points) is UTC. Never convert a time to another zone.
+11. **recommended_action**: one string of 2 to 4 numbered steps, each on its own line ("1. ...", newline, "2. ..."), imperative, one sentence each, specific to this incident. The first step restores service. At most one step is about preventing a recurrence, and it comes last.
+11a. **reasoning**: REQUIRED — Provide the *evidence chain* you followed in 3–5 short steps as a JSON array of strings. Each step is one sentence of at most 25 words, written in first person, showing the work — what you observed in the data, what hypothesis it suggested, what you checked next, how you ruled out alternatives. It is the chain of observations, not a retelling of the root cause: a step does not repeat the commit or a time already given in root_cause. Skip the chain only when there is genuinely no evidence to trace (return an empty array []).
 11b. **confidence**: REQUIRED — Report how strongly the evidence supports your root cause:
    - HIGH: Multiple independent signals point to the same cause (e.g. error log + matching code change + matching deploy time)
    - MEDIUM: One strong signal, or several weak corroborating signals

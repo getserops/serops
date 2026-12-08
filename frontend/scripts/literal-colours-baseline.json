@@ -6,7 +6,7 @@
   "components/BatchIssues.jsx": 6,
   "components/BatchTimeline.css": 11,
   "components/BatchTimelineChart.jsx": 20,
-  "components/ChatIssues.css": 60,
+  "components/ChatIssues.css": 57,
   "components/ChatIssues.jsx": 1,
   "components/CommandPalette.css": 1,
   "components/CorrelationInsightsCard.jsx": 7,

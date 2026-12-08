@@ -286,3 +286,37 @@ describe('Metrics threshold bands follow the backend detector', () => {
     expect(screen.getAllByText('metrics.levelOver')).toHaveLength(2);
   });
 });
+
+// 1.5.7 (first-visitor review, item 7): "Average Usage 29.08 %" sat above
+// services averaging 12.4 to 23.9 %. The gauge averages the chart's line,
+// the busiest service at each moment, not the services; it now says so.
+describe('Metrics gauges say what they average', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    svc.buildMetricSummary.mockReturnValue(null);
+  });
+
+  it('titles each gauge as the average of the line, with the note under it', async () => {
+    svc.getBatchMetrics.mockResolvedValue(POINTS);
+    render(<Metrics />);
+    await waitFor(() => expect(screen.getByTestId('memory-average-hint')).toBeTruthy());
+    expect(screen.getByTestId('cpu-average-hint').textContent).toBe('metrics.peakAverageHint');
+    expect(screen.getAllByRole('heading', { name: 'metrics.peakAverage' })).toHaveLength(2);
+    expect(screen.queryByText('metrics.averageUsage')).toBeNull();
+  });
+});
+
+// 1.5.7 (first-visitor review, item 1): the charts named no zone.
+describe('Metrics charts name their time zone', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    svc.buildMetricSummary.mockReturnValue(null);
+  });
+
+  it('puts the zone in each chart title', async () => {
+    svc.getBatchMetrics.mockResolvedValue(POINTS);
+    render(<Metrics />);
+    await waitFor(() => expect(screen.getByText(/^metrics\.memoryUsageOverTime \(/)).toBeTruthy());
+    expect(screen.getByText(/^metrics\.cpuUsageOverTime \(\S+\)$/)).toBeTruthy();
+  });
+});

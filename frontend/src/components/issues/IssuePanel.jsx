@@ -205,7 +205,9 @@ const IssuePanel = ({ issue, onClose, onResolve, onMute, onReopen, onAcknowledge
               <FaSearch aria-hidden="true" /> {t("issues.panel.investigate")}
             </Link>
           )}
-          <button type="button" className="ds-btn ds-btn-secondary ds-btn-sm" onClick={() => onAskAI(issue)}>
+          {/* Chat is off in the demo: the button would post the issue and
+              nothing would answer. Locked like the other writes. */}
+          <button type="button" className="ds-btn ds-btn-secondary ds-btn-sm" onClick={() => onAskAI(issue)} {...lock}>
             <FaComments aria-hidden="true" /> {t("issues.panel.askAI")}
           </button>
           <button type="button" className="ds-btn ds-btn-ghost ds-btn-sm" onClick={() => onCopyLink(issue)}>

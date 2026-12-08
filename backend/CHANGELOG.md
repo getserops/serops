@@ -7,6 +7,18 @@ starting from `v1.0.0` (see [versioning guide](https://serops.ai/docs/deployment
 
 ## [Unreleased]
 
+## [1.5.7] - 2026-12-08
+
+### Changed
+
+- **Analysis text**: the prompt gives each issue field one job and a length (`ai_model/prompts.py`). The root cause is concise, as rule 10 already asked (the template asked for a "detailed technical explanation"); the description, the recommended action and the reasoning steps have limits; the action is numbered steps with one prevention step, last; a reasoning step is at most 25 words and does not repeat the commit and time of the root cause; no fact is told twice. Rule 10a: each time in the text carries the zone the data gives ("00:24:45 UTC"); "Z" and "+00:00" are UTC, another offset is kept, a time with no zone (metric points) is UTC, and no time is converted.
+- **Demo seed** (`seed_demo_org`): notifications are dated from their issues, and the escalations of the demo's rule are seeded (15 and 45 minutes after the issue) with the issue stored as escalated, so `check_escalations` no longer escalates the seeded issues after each reseed. The dates written inside the stored chat answers move with the analyses. The seed deletes the demo organisation's routing rules it did not create. No change outside the demo organisation.
+
+### Fixed
+
+- **AI Base URL accepts a service name**: the organisation's Base URL and the connection test refused a host name without a dot, such as a Docker Compose service (`http://ollama:11434/v1`). They now accept any host name, IPv4 or IPv6 address, with a port (`Utils/url_validator.py`); cloud metadata endpoints are still refused. Edit Config saves and returns `api_base_url`, which was dropped without an error.
+- Kubernetes state: a rollout whose image is the same, written once as the pod spec gives it (`python:3.12-slim`) and once as the runtime resolved it (`docker.io/library/python:3.12-slim`), reads as "image unchanged", not as an image change. Docker Hub's registry, its `library/` path and the `latest` tag are what a reference means when it leaves them out; other registries are compared as written.
+
 ## [1.5.6] - 2026-11-26
 
 ### Changed

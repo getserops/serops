@@ -157,7 +157,13 @@
       "showMore": "Show more",
       "showLess": "Show less",
       "allClear": "All clear: no open issues",
-      "allClearHint": "Sentinel keeps watching logs, metrics, traces and deploys. New issues will show up here first."
+      "allClearHint": "Sentinel keeps watching logs, metrics, traces and deploys. New issues will show up here first.",
+      "setupTitle": "Nothing is watched yet",
+      "setupHint": "SerOps finds issues once these are connected:",
+      "setupAi": "An AI model",
+      "setupLogs": "A log source",
+      "setupProject": "A project",
+      "setupService": "A service in a project"
     },
     "overviewSubtitle": "What's broken, why, and what to do.",
     "autoRefresh": "Live · refreshes every minute",
@@ -825,7 +831,9 @@
       "untitled": "Untitled issue"
     },
     "tabsLabel": "Batch data source",
-    "tabCodeChanges": "Code changes"
+    "tabCodeChanges": "Code changes",
+    "lineTime": "{{written}} = {{here}}",
+    "lineTimeTitle": "The time written in the log line, and the same moment in your time zone."
   },
   "timeline": {
     "title": "Analysis timeline",
@@ -1386,7 +1394,8 @@
     "saveProvider": "Save Provider",
     "budgetUsedAria": "{{pct}}% of monthly budget used",
     "budgetInputAria": "Monthly AI budget in USD",
-    "warnPctAria": "Budget warn threshold percent"
+    "warnPctAria": "Budget warn threshold percent",
+    "notSetUp": "Not set up"
   },
   "preferences": {
     "title": "Notification preferences",
@@ -1988,7 +1997,8 @@
     "cpuUsage": "CPU Usage",
     "memoryUsageOverTime": "Memory Usage Over Time",
     "cpuUsageOverTime": "CPU Usage Over Time",
-    "averageUsage": "Average Usage",
+    "peakAverage": "Average of the line",
+    "peakAverageHint": "The chart's line averaged over the window: at each moment, the busiest service. Each service's own average is in \"By service\".",
     "criticalThreshold": "Critical (90%)",
     "warningThreshold": "Warning (70%)",
     "noMetricsTitle": "No metrics for this batch",
@@ -2718,7 +2728,10 @@
       "traces": "No trace providers configured yet."
     },
     "emptyTracesNote": "Traces sent over OTLP are still used.",
-    "emptyDefaultNote": "Using system default until you add one.",
+    "emptyNoDefault": {
+      "logs": "There is no default log store: add one so analyses can read your logs.",
+      "metrics": "There is no default metrics source: add one so analyses can read your metrics."
+    },
     "liveTestedTitle": "Live-tested: {{detail}}"
   },
   "batchTimelineChart": {

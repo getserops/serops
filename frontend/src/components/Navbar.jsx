@@ -228,7 +228,7 @@ function Navbar({ isOpen, avatar, toggleSidebar }) {
   };
 
   // The clock of the zone picked just above, read back from the saved setting.
-  const getCurrentTime = () => formatTime(new Date(), { seconds: false });
+  const getCurrentTime = () => formatTime(new Date(), { seconds: false, zone: true });
 
   return (
     <>

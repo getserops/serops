@@ -438,6 +438,10 @@ describe('Issues on the read-only demo', () => {
       expect(el.getAttribute('title')).toBe('demo.readOnlyNotice');
     });
     expect(screen.getByText('issues.panel.copyLink').closest('.dropdown-item').className).not.toContain('disabled');
+    // 1.5.7: Ask AI would post the issue to a chat that is off in the demo.
+    const ask = screen.getByText('issues.panel.askAI').closest('.dropdown-item');
+    expect(ask.className).toContain('disabled');
+    expect(ask.getAttribute('title')).toBe('demo.readOnlyNotice');
     fireEvent.click(screen.getByLabelText('Actions for issue 2'));
     expect(screen.getByText('issues.panel.reopen').closest('.dropdown-item').className).toContain('disabled');
   });

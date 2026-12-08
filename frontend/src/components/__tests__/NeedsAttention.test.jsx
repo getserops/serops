@@ -4,7 +4,9 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 let queryResult;
-vi.mock('@tanstack/react-query', () => ({ useQuery: () => queryResult }));
+let setupResult = { data: undefined };
+vi.mock('@tanstack/react-query', () => ({ useQuery: (opts) => (opts.queryKey[0] === 'onboarding-setup' ? setupResult : queryResult) }));
+vi.mock('../../services/api-client', () => ({ default: { get: vi.fn() } }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k, o) => (o && o.count != null ? `${k}:${o.count}` : k) }) }));
 vi.mock('../../services/data.service', () => ({ default: { getIssues: vi.fn() } }));
 vi.mock('../../utils/demo', () => ({ isDemoUser: () => false }));
@@ -21,12 +23,49 @@ const issue = (over) => ({
 const renderIt = () => render(<MemoryRouter><NeedsAttention environment="all" clusterId={null} /></MemoryRouter>);
 
 describe('NeedsAttention', () => {
-  beforeEach(() => { queryResult = { isLoading: false, data: null }; });
+  beforeEach(() => { queryResult = { isLoading: false, data: null }; setupResult = { data: undefined }; });
 
   it('says all clear when nothing is open', () => {
     queryResult.data = { results: [], pagination: { total_issues: 0 } };
     renderIt();
     expect(screen.getByText('dashboard.attention.allClear')).toBeTruthy();
+  });
+
+  // Track 1 (fresh install), finding 4: a new install said "All clear …
+  // Sentinel keeps watching logs, metrics, traces and deploys" with nothing
+  // connected. It now lists what is missing, each linking to its setup.
+  it('on a new install, says nothing is watched yet and lists what to connect', () => {
+    queryResult.data = { results: [], pagination: { total_issues: 0 } };
+    setupResult = { data: { computed_state: { connect_ai_provider: false, connect_observability: false, create_project: true, link_service: false } } };
+    renderIt();
+    expect(screen.getByText('dashboard.attention.setupTitle')).toBeTruthy();
+    expect(screen.queryByText('dashboard.attention.allClear')).toBeNull();
+    expect(screen.queryByText('dashboard.attention.allClearHint')).toBeNull();
+    const links = screen.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')]);
+    expect(links).toEqual([
+      ['dashboard.attention.setupAi', '/dash/settings/ai'],
+      ['dashboard.attention.setupLogs', '/dash/settings/integrations'],
+      ['dashboard.attention.setupService', '/dash/projects'],
+    ]);
+  });
+
+  it('says all clear once everything is connected, or when the status cannot be read', () => {
+    queryResult.data = { results: [], pagination: { total_issues: 0 } };
+    setupResult = { data: { computed_state: { connect_ai_provider: true, connect_observability: true, create_project: true, link_service: true } } };
+    const { unmount } = renderIt();
+    expect(screen.getByText('dashboard.attention.allClear')).toBeTruthy();
+    unmount();
+    setupResult = { data: undefined };
+    renderIt();
+    expect(screen.getByText('dashboard.attention.allClear')).toBeTruthy();
+  });
+
+  it('shows open issues whatever the setup says', () => {
+    queryResult.data = { results: [issue()], pagination: { total_issues: 1 } };
+    setupResult = { data: { computed_state: { connect_ai_provider: false } } };
+    renderIt();
+    expect(screen.queryByText('dashboard.attention.setupTitle')).toBeNull();
+    expect(screen.getByText('Checkout writes blocked')).toBeTruthy();
   });
 
   // The stored texts are long (the demo's are 340 to 1,050 characters); the

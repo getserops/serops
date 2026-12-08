@@ -79,11 +79,13 @@ describe('read-only demo: no enabled write control', () => {
   });
   afterEach(() => window.localStorage.getItem.mockReset());
 
-  it('issue drawer: Resolve, Mute, Acknowledge and Reopen are off; reading actions stay on', () => {
+  // 1.5.7: Ask AI is off too. Chat is off in the demo, so it posted the
+  // issue and nothing answered (first-visitor review, item 3).
+  it('issue drawer: Resolve, Mute, Acknowledge, Reopen and Ask AI are off; Copy link stays on', () => {
     const { unmount } = pages.drawerOpen();
     ['issues.panel.resolve', 'issues.panel.mute', 'issues.panel.acknowledge'].forEach((n) => expectLocked(button(new RegExp(`${n}$`))));
     expect(button(/issues.panel.copyLink/)).toBeEnabled();
-    expect(button(/issues.panel.askAI/)).toBeEnabled();
+    expectLocked(button(/issues.panel.askAI/));
     unmount();
     pages.drawerResolved();
     expectLocked(button(/issues.panel.reopen/));

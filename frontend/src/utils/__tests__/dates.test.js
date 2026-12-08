@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   userTimeZone, userLocale, toDate, formatAbsolute, formatDate, formatDayMonth, formatMonthYear, formatTime,
-  zoneLabel, formatRelative,
+  zoneLabel, formatRelative, asServerUtc, lineTime,
 } from '../dates';
 
 // The user menu stores the zone in "seropsSettings" and the language in
@@ -103,5 +103,35 @@ describe('dates: relative time, one style', () => {
 
   it('handles the future', () => {
     expect(formatRelative(now + 3 * 3600 * 1000, { now })).toBe('in 3 hours');
+  });
+});
+
+// 1.5.7 (first-visitor review, item 1): two clocks an hour apart.
+describe('dates: server times and times written in log lines', () => {
+  beforeEach(() => prefs({ timezone: 'Europe/Paris' }));
+
+  it('reads a server time written without a zone as UTC', () => {
+    expect(asServerUtc('2026-11-19T03:15:37.206000')).toBe('2026-11-19T03:15:37.206000Z');
+    expect(formatTime(asServerUtc('2026-11-19T03:15:37.206000'), { zone: true })).toBe('04:15:37 CET');
+    // A time with its zone, or anything else, is left alone.
+    expect(asServerUtc('2026-11-19T03:15:37+00:00')).toBe('2026-11-19T03:15:37+00:00');
+    expect(asServerUtc('19/11/2026 03:15:37')).toBe('19/11/2026 03:15:37');
+    expect(asServerUtc(null)).toBe(null);
+  });
+
+  it('finds the time a log line writes, in the zone it writes', () => {
+    const json = '{"message":"[GetQuote] completed request","timestamp":"2026-11-19T03:23:00.340292603Z"}';
+    const found = lineTime(json, '2026-11-19T03:22:08+00:00');
+    expect(found.written).toBe('03:23:00 UTC');
+    expect(formatTime(found.date, { zone: true })).toBe('04:23:00 CET');
+    expect(lineTime('2026-11-19 05:23:00 +0200 GET /price', null).date.toISOString()).toBe('2026-11-19T03:23:00.000Z');
+  });
+
+  it('reads a line with no zone as UTC only when it agrees with the record', () => {
+    expect(lineTime('2026-11-19 03:23:00,123 ERROR pool exhausted', '2026-11-19T03:23:01Z').written).toBe('03:23:00 UTC');
+    // An hour off: the line is in some other zone, so nothing is claimed.
+    expect(lineTime('2026-11-19 04:23:00,123 ERROR pool exhausted', '2026-11-19T03:23:01Z')).toBeNull();
+    expect(lineTime('2026-11-19 03:23:00 ERROR', null)).toBeNull();
+    expect(lineTime('ERROR pool exhausted at 03:23', '2026-11-19T03:23:01Z')).toBeNull();
   });
 });

@@ -258,7 +258,7 @@ set the new version first:
 ./scripts/backup.sh
 
 # 2. Set the release you want in .env (see the releases page), e.g.
-#    SEROPS_VERSION=1.5.6
+#    SEROPS_VERSION=1.5.7
 
 # 3. Pull and restart — the backend applies migrations on start
 git pull

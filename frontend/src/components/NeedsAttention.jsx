@@ -2,7 +2,8 @@ import React, { useId } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { FaArrowRight, FaCheckCircle } from "react-icons/fa";
+import { FaArrowRight, FaCheckCircle, FaPlug } from "react-icons/fa";
+import apiClient from "../services/api-client";
 import dataService from "../services/data.service";
 import { headline as cutHeadline, firstSentence, splitSteps } from "../utils/sentences";
 import { severityChipClass } from "../utils/tones";
@@ -63,6 +64,16 @@ const IssueRow = ({ issue, first, t }) => {
   );
 };
 
+// What must be connected before Sentinel has anything to watch, from the
+// onboarding status (computed from the database, not from wizard clicks).
+// Each missing piece links to where it is set up.
+const SETUP = [
+  ["connect_ai_provider", "setupAi", "/dash/settings/ai"],
+  ["connect_observability", "setupLogs", "/dash/settings/integrations"],
+  ["create_project", "setupProject", "/dash/projects"],
+  ["link_service", "setupService", "/dash/projects"],
+];
+
 /**
  * The Overview opens on what is broken now: the three worst open issues,
  * each with what is broken, why and the first step.
@@ -81,10 +92,39 @@ const NeedsAttention = ({ environment, clusterId }) => {
     refetchInterval: 30 * 1000,
   });
 
-  if (isLoading) return <section className="attention-card attention-loading" aria-busy="true" />;
-
   const issues = data?.results || [];
   const total = data?.pagination?.total_issues ?? issues.length;
+  // Only asked when nothing is open: a new install has no issue because
+  // nothing is connected, not because all is well (track 1, finding 4).
+  const { data: setup } = useQuery({
+    queryKey: ["onboarding-setup"],
+    queryFn: () => apiClient.get("/organisation/onboarding/status/").then((r) => r.data),
+    enabled: !isLoading && issues.length === 0,
+    staleTime: 60 * 1000,
+    retry: false,
+  });
+
+  if (isLoading) return <section className="attention-card attention-loading" aria-busy="true" />;
+
+  const state = setup?.computed_state;
+  const missing = state ? SETUP.filter(([step]) => state[step] === false) : [];
+
+  if (!issues.length && missing.length) {
+    return (
+      <section className="attention-card attention-clear attention-setup" aria-label={t("dashboard.attention.title")}>
+        <FaPlug className="attention-setup-icon" aria-hidden="true" />
+        <div>
+          <h2 className="attention-title">{t("dashboard.attention.setupTitle")}</h2>
+          <p className="attention-sub">{t("dashboard.attention.setupHint")}</p>
+          <ul className="attention-setup-list">
+            {missing.map(([step, key, to]) => (
+              <li key={step}><Link to={to}>{t(`dashboard.attention.${key}`)}</Link></li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    );
+  }
 
   if (!issues.length) {
     return (

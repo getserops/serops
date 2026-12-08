@@ -16,6 +16,53 @@ v1.0.0. Entries under **[Unreleased]** ship in the next tagged release.
 
 ---
 
+## [1.5.7] - 2026-12-08
+
+Shorter analysis text with every time in its zone, times on screen that name
+their zone, an AI Base URL that accepts a Docker service name, and a fresh
+install that says what is not set up yet. No database migration.
+
+Set `SEROPS_VERSION=1.5.7` or `--version 1.5.7`. See the
+[upgrade notes](deployment/upgrading.md#157-shorter-analysis-text-ai-base-url).
+
+### Changed
+
+- **Analysis text**: each issue field has one job and a length. The root
+  cause is short, the recommended action is numbered steps with one
+  prevention step last, and a reasoning step is at most 25 words without
+  repeating the root cause. Every time in the text names the zone the data
+  gives ("00:24:45 UTC"). Analyses stored before keep their text.
+- **Demo data**: every time in the demo moves with its analyses, including
+  the dates inside the stored chat answers; the seeded issues are no longer
+  escalated again after each reseed.
+
+### Fixed
+
+- **AI Base URL**: a Docker Compose service name such as
+  `http://ollama:11434/v1` is accepted; before, only a host with a dot or an
+  IP address was. Edit Config keeps the API Base URL it was given, and the
+  screen shows why a URL is refused.
+- **Fresh install**: the empty Log and Metric Providers tabs no longer say
+  "Using system default"; an AI provider shows "Active" only once it is set
+  up; with setup unfinished, the Overview says "Nothing is watched yet" and
+  lists what is missing, in place of "All clear".
+- **Times on screen show their zone**: the Metrics charts, the correlated
+  timeline, the Overview's recent analyses, the chat and the top bar's clock
+  name the zone, and metric points are read as UTC (they were read as local
+  time, an hour off in Paris).
+- **Metrics gauge**: "Average Usage" is now "Average of the line", with a note
+  that the line is the busiest service at each moment. The figure is
+  unchanged.
+- **"Ask AI" in the read-only demo** is off, like the other writes; it posted
+  a message nobody answered.
+- **Kubernetes state**: a rollout whose image is the same, written once short
+  and once in full (`python:3.12-slim` and
+  `docker.io/library/python:3.12-slim`), is no longer read as an image change.
+- **Traces docs**: [which project reads a span](integrations/traces.md), and
+  that projects share no spans only when spans carry `project_name`.
+
+---
+
 ## [1.5.6] - 2026-11-26
 
 A new Overview that reads at a glance, an issue panel that puts the cause

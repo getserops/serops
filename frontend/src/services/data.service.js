@@ -2,6 +2,7 @@ import apiClient from "./api-client";
 import JSON5 from "json5";
 import { ProjectService } from "./project.service";
 import { isSampleBatch, loadSampleIncident } from "../sample/sampleIncident";
+import { asServerUtc } from "../utils/dates";
 
 // URLs are now relative to baseURL in apiClient, or absolute overrides
 // Since apiClient has baseURL set to AUTH_HOST, we can just use paths if we want, 
@@ -197,7 +198,8 @@ const getBatchMetrics = async (batchId, { type = "memory_usage" } = {}) => {
       const existing = byTimestamp.get(item.time);
       if (!existing || value > existing.value) {
         byTimestamp.set(item.time, {
-          timestamp: item.time,
+          // Written without a zone by the server, and UTC.
+          timestamp: asServerUtc(item.time),
           value: item.value,
           source: item.source_table,
           service,

@@ -839,5 +839,31 @@ class ReportTest(Base):
         self.assertNotIn('Z2', bs.resolution_facts([('x.json.gz', seed)]))
 
 
+class SameImageRolloutsTest(unittest.TestCase):
+    """A rollout line that names one image twice is stored as SerOps with !252
+    writes it (first-visitor review, 27 Nov, item 7)."""
+
+    def test_rewrites_the_same_image_and_keeps_real_changes(self):
+        same = 'image docker.io/library/python:3.12-slim -> python:3.12-slim'
+        data = {'metrics': {'container_lifecycle': {'changes': [
+                    {'detail': same},
+                    {'detail': same + ', memory limit 256Mi -> 64Mi'},
+                    {'detail': 'image acme/api:1.2 -> acme/api:1.3'}]}},
+                'metrics_summary': {'container_lifecycle': {'changes': [{'detail': same}]}}}
+        self.assertEqual(bs.same_image_rollouts(data), 3)
+        details = [c['detail'] for c in data['metrics']['container_lifecycle']['changes']]
+        self.assertEqual(details, [
+            'spec changed, image unchanged (python:3.12-slim): a configuration or environment change',
+            'memory limit 256Mi -> 64Mi',
+            'image acme/api:1.2 -> acme/api:1.3'])
+        self.assertEqual(data['metrics_summary']['container_lifecycle']['changes'][0]['detail'], details[0])
+
+    def test_same_image_reads_docker_hub_defaults_only(self):
+        self.assertTrue(bs.same_image('nginx', 'docker.io/library/nginx:latest'))
+        self.assertTrue(bs.same_image('acme/api:1.2', 'index.docker.io/acme/api:1.2'))
+        self.assertFalse(bs.same_image('ghcr.io/acme/api:1', 'docker.io/acme/api:1'))
+        self.assertFalse(bs.same_image('registry.example/library/python:3.12', 'python:3.12'))
+
+
 if __name__ == '__main__':
     unittest.main()

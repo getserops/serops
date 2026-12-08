@@ -27,4 +27,21 @@ describe('dates go through utils/dates.js', () => {
     }
     expect(found).toEqual([]);
   });
+
+  // 1.5.7 (first-visitor review, item 1): the Metrics charts (date-fns) and
+  // the correlated timeline (getHours) printed clocks in the browser's zone
+  // with no zone shown, an hour away from every other screen. The
+  // Investigate window builds a datetime-local input value, which is local
+  // time by definition: the one exception.
+  it('no file prints a clock with getHours/getMinutes or date-fns', () => {
+    const found = [];
+    for (const file of files(SRC)) {
+      const name = relative(SRC, file);
+      if (name === join('utils', 'dates.js') || name === join('components', 'investigate', 'window.js')) continue;
+      readFileSync(file, 'utf8').split('\n').forEach((line, index) => {
+        if (/\.get(Hours|Minutes|Seconds)\(\)|from ['"]date-fns['"]/.test(line)) found.push(`${name}:${index + 1}`);
+      });
+    }
+    expect(found).toEqual([]);
+  });
 });

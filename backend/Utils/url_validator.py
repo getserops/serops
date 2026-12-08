@@ -21,6 +21,7 @@ IP-pinned session or a dedicated egress proxy — out of scope here.
 """
 
 import ipaddress
+import re
 import socket
 from urllib.parse import urlparse
 
@@ -273,3 +274,41 @@ def validate_internal_url_no_metadata(url: str) -> str:
             )
 
     return url
+
+
+# A host name as Docker, Kubernetes and /etc/hosts write it: one or more
+# labels of letters, digits, '-' and '_' (Compose service names may hold
+# '_'), separated by dots. No dot is needed: "ollama" is a Compose service.
+_HOST_LABEL = r'[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?'
+_HOST_NAME = re.compile(rf'^{_HOST_LABEL}(?:\.{_HOST_LABEL})*\.?$')
+
+
+def validate_service_url(url: str) -> str:
+    """A URL the server calls on a service the operator runs (an AI provider
+    such as Ollama), checked as :func:`validate_outbound_url` checks it.
+
+    Django's URL check wants a dot in the host, so ``http://ollama:11434/v1``,
+    the Compose service name of the quick start's own Ollama, was refused
+    with "Enter a valid URL." (review week 27 Nov, track 1, finding 1).
+    This accepts any host name, IPv4 or IPv6 address, with an optional port.
+    """
+    if not url or not isinstance(url, str):
+        raise ValueError("URL is required.")
+    if url != url.strip() or any(c.isspace() for c in url):
+        raise ValueError("URL must not contain spaces.")
+    parsed = urlparse(url)
+    if parsed.scheme not in ('http', 'https'):
+        raise ValueError("URL must start with http:// or https://")
+    host = parsed.hostname
+    if not host:
+        raise ValueError("URL has no host name.")
+    try:
+        parsed.port
+    except ValueError:
+        raise ValueError("URL has an invalid port.") from None
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        if not _HOST_NAME.match(host) or len(host) > 253:
+            raise ValueError(f"URL has an invalid host name ({host}).") from None
+    return validate_outbound_url(url)

@@ -22,7 +22,7 @@ import { incidentStatus } from "../utils/incidentStatus";
 import { severityChipClass } from "../utils/tones";
 import { severityLabel, confidenceLabel } from "../utils/severityLabel";
 import { commitPath, tracePath, logsTrimmed } from "../utils/linkTargets";
-import { formatAbsolute, formatRelative, zoneLabel } from '../utils/dates';
+import { formatAbsolute, formatRelative, formatTime, lineTime, zoneLabel } from '../utils/dates';
 
 // Investigate prefilled with this batch's scope and window.
 const rerunLink = (batch) => {
@@ -70,6 +70,22 @@ const IncidentTimeline = ({ batchId }) => {
         )}
       </div>
     </section>
+  );
+};
+
+// A raw log line often writes its own time, in UTC ("…03:23:00Z"), next to
+// the Timestamp column in the user's zone: two clocks an hour apart with
+// nothing to say so. The line's time is named with its zone and the same
+// moment in the user's zone, only when the two differ.
+export const LineTime = ({ message, recordTime, t }) => {
+  const found = lineTime(message, recordTime);
+  if (!found) return null;
+  const here = formatTime(found.date, { zone: true });
+  if (here === found.written) return null;
+  return (
+    <span className="detail-log-linetime" title={t('detail.lineTimeTitle')}>
+      {t('detail.lineTime', { written: found.written, here })}
+    </span>
   );
 };
 
@@ -167,6 +183,8 @@ const Detail = () => {
             // The zone is in the column heading, so it is not repeated on each row.
             timestamp: formatAbsolute(log._source?.["@timestamp"], { zone: false }),
             logDetails: log._source?.message || "",
+            // The record's own time, to read a time written in the line.
+            recordTime: log._source?.["@timestamp"] || null,
             type: log._source?.level?.toLowerCase() || "other",
             index: log._index || "unknown",
             serviceName: serviceOf(log._source),
@@ -1161,6 +1179,7 @@ const Detail = () => {
                   {/* Icon retired 2026-09-21: LEVEL column now owns
                       severity signal via chips. Message stays pure text. */}
                   <span>{item.logDetails ? highlightSearchTerm(item.logDetails) : t("detail.noMessage")}</span>
+                  <LineTime message={item.logDetails} recordTime={item.recordTime} t={t} />
                 </td>
               </tr>
             ))}

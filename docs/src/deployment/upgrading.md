@@ -80,6 +80,13 @@ upgrades are safe with a brief restart.
 
 Releases that need something from you after upgrading. Migrations run on their own (`docker compose up` / the Helm migrate job).
 
+### 1.5.7: shorter analysis text, AI Base URL
+
+- **No migration and no new setting**: set the version and restart. Chart 0.2.9 changes only `appVersion`.
+- **AI Base URL**: a Docker Compose service name such as `http://ollama:11434/v1` is now accepted. If you used a container's IP address instead, you can replace it with the service name.
+- **Analysis text** is shorter from the next analysis: the recommended action is numbered steps, and every time in the text names its zone. Analyses stored before keep their text.
+- **Going back to 1.5.6**: set the version back. There is no database step.
+
 ### 1.5.6: minimum severity filters, Helm links
 
 - **No migration and no new setting**: set the version and restart. Chart 0.2.8 sets `SERVER_URL` and `BASE_URL` (see below).
@@ -210,7 +217,7 @@ The rest of this page (`scripts/backup.sh`, `.env`, `docker compose`) is for the
 Set the release you are upgrading to in `.env`. Without it, `docker compose pull` fetches the version written in `docker-compose.yml` again:
 
 ```env
-SEROPS_VERSION=1.5.6
+SEROPS_VERSION=1.5.7
 ```
 
 ### Step 3: Pull New Images

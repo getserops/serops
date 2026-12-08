@@ -327,10 +327,44 @@ def _changes(query, ns, since, out):
     out['changes'].sort(key=lambda c: c['at'], reverse=True)
 
 
+_DOCKER_HUB = ('docker.io', 'index.docker.io', 'registry-1.docker.io')
+
+
+def _image_key(ref):
+    """One spelling per image reference, for comparison only.
+
+    kube-state-metrics gives a starting container's ``image`` as written in
+    the pod spec ("python:3.12-slim") for one scrape, then as the runtime
+    resolved it ("docker.io/library/python:3.12-slim"). Both name one image:
+    Docker Hub's registry, its ``library/`` path for one-part names and the
+    ``latest`` tag are what a reference means when it leaves them out. Any
+    other registry is kept as written.
+    """
+    ref = str(ref).strip()
+    first, sep, rest = ref.partition('/')
+    if sep and ('.' in first or ':' in first or first == 'localhost'):
+        registry, path = first.lower(), rest
+    else:
+        registry, path = 'docker.io', ref
+    if registry in _DOCKER_HUB:
+        registry = 'docker.io'
+        if '/' not in path:
+            path = 'library/' + path
+    name, _, digest = path.partition('@')
+    if not digest and ':' not in name.rsplit('/', 1)[-1]:
+        name += ':latest'
+    return f"{registry}/{name}{'@' + digest if digest else ''}"
+
+
+def same_image(a, b):
+    """True when two image references name the same image (see _image_key)."""
+    return _image_key(a) == _image_key(b)
+
+
 def _rollout_detail(when, images, limits, cpu=None):
     parts = []
     old_image, new_image = _around(images, when)
-    if old_image and new_image and old_image != new_image:
+    if old_image and new_image and not same_image(old_image, new_image):
         parts.append(f'image {old_image} -> {new_image}')
     old, new = _around(limits, when)
     if old and new and old != new:

@@ -497,6 +497,81 @@ class KeylessProviderTest(TestCase):
         self.assertEqual(gen.call_args.kwargs['base_url'], 'http://ollama.internal:11434/v1/')
 
 
+class ComposeServiceBaseUrlTest(TestCase):
+    """Review week 27 Nov, track 1, finding 1: the quick start's own Ollama is
+    the Compose service ``ollama``. Its URL was refused ("Enter a valid URL.":
+    Django's check wants a dot in the host), and Edit Config answered 200 but
+    dropped the catalogue's API Base URL."""
+
+    OLLAMA = 'http://ollama:11434/v1'
+
+    def setUp(self):
+        self.org = Organisations.objects.create(name='Compose Org')
+        self.user = User.objects.create_user(
+            username='compose', email='compose@test.com', password='testpass123',
+            organisation=self.org, role='admin', is_staff=True)
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.user)
+        self.ollama = AIModelProvider.objects.create(
+            name='ollama_c', display_name='Ollama', requires_api_key=False, is_system=True,
+            api_base_url='http://localhost:11434/v1',
+            adapter_class='ai_model.adapters.openai_generic.GenericOpenAIAdapter')
+
+    def test_the_organisation_saves_a_compose_service_name(self):
+        from org_settings.models import OrganisationAPIKey
+        r = self.client.post('/api/settings/api-keys/', {
+            'provider_id': self.ollama.id, 'base_url': self.OLLAMA}, format='json')
+        self.assertIn(r.status_code, (200, 201), r.content)
+        self.assertEqual(OrganisationAPIKey.objects.get(organisation=self.org, provider=self.ollama).base_url,
+                         self.OLLAMA)
+
+    def test_other_hosts_without_a_dot_and_addresses_are_accepted(self):
+        from org_settings.serializers import APIKeyCreateUpdateSerializer
+        for url in ('http://my_ollama:11434/v1', 'http://localhost:11434/v1/', 'http://10.0.0.5:11434/v1',
+                    'http://[fd00::5]:11434/v1', 'https://gateway.example.com/v1', 'http://ollama.ai.svc.cluster.local.:11434'):
+            s = APIKeyCreateUpdateSerializer(data={'provider_id': 1, 'base_url': url})
+            self.assertTrue(s.is_valid(), (url, s.errors))
+
+    def test_a_refused_url_says_why(self):
+        from org_settings.serializers import APIKeyCreateUpdateSerializer
+        cases = {
+            'ollama:11434/v1': 'http:// or https://',
+            'ftp://ollama/v1': 'http:// or https://',
+            'http://ollama:port/v1': 'invalid port',
+            'http://oll ama:11434': 'spaces',
+            'http://-ollama:11434': 'invalid host name',
+            'http://169.254.169.254/latest/meta-data/': 'metadata',
+        }
+        for url, reason in cases.items():
+            s = APIKeyCreateUpdateSerializer(data={'provider_id': 1, 'base_url': url})
+            self.assertFalse(s.is_valid(), url)
+            self.assertIn(reason, str(s.errors['base_url'][0]), url)
+
+    @patch('ai_model.ai_service.generate_text_unified', return_value=('Connection successful', None, 1, 1))
+    def test_test_connection_takes_a_compose_service_name(self, gen):
+        r = self.client.post('/api/settings/ai/test/', {
+            'provider_name': 'ollama_c', 'base_url': self.OLLAMA}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(gen.call_args.kwargs['base_url'], self.OLLAMA)
+
+    def test_edit_config_saves_and_returns_the_api_base_url(self):
+        url = f'/api/settings/ai/providers/{self.ollama.id}/'
+        self.assertEqual(self.client.get(url).json()['api_base_url'], 'http://localhost:11434/v1')
+        r = self.client.patch(url, {'display_name': 'Ollama', 'api_base_url': self.OLLAMA}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.ollama.refresh_from_db()
+        self.assertEqual(self.ollama.api_base_url, self.OLLAMA)
+        self.assertEqual(self.client.get(url).json()['api_base_url'], self.OLLAMA)
+
+    def test_edit_config_refuses_a_metadata_url_and_keeps_the_old_one(self):
+        r = self.client.patch(f'/api/settings/ai/providers/{self.ollama.id}/',
+                              {'api_base_url': 'http://169.254.169.254/'}, format='json')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('api_base_url', r.json())
+        self.ollama.refresh_from_db()
+        self.assertEqual(self.ollama.api_base_url, 'http://localhost:11434/v1')
+
+
 class AvailableModelsTest(TestCase):
     """GET /api/settings/ai/available-models/: what the chat can answer with."""
 

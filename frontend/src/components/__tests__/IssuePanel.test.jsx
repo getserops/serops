@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -261,5 +261,36 @@ describe('IssuePanel layout', () => {
     fireEvent.click(screen.getByRole('button', { name: /issues.panel.resolve$/ }));
     expect(screen.getByLabelText('issues.panel.resolveRootCause').value).toBe(CAUSE);
     expect(screen.getByLabelText('issues.panel.resolveFix').value).toBe(ACTION);
+  });
+});
+
+// 1.5.7 (first-visitor review, item 3): in the demo, chat is off, so Ask AI
+// posted the issue and nothing answered. It is locked like the other writes.
+describe('IssuePanel Ask AI', () => {
+  const asDemo = (on) => {
+    const user = on ? JSON.stringify({ username: 'demo', is_demo: true }) : null;
+    window.localStorage.getItem.mockImplementation((k) => (k === 'user' ? user : null));
+  };
+  afterEach(() => window.localStorage.getItem.mockReset());
+
+  it('is off in the demo, with the read-only sentence', () => {
+    asDemo(true);
+    const onAskAI = vi.fn();
+    render(<MemoryRouter><IssuePanel issue={base} onClose={noop} onResolve={noop} onMute={noop} onReopen={noop}
+      onAcknowledge={noop} onAskAI={onAskAI} onCopyLink={noop} /></MemoryRouter>);
+    const ask = screen.getByRole('button', { name: /issues.panel.askAI/ });
+    expect(ask.disabled).toBe(true);
+    expect(ask.getAttribute('title')).toBe('demo.readOnlyNotice');
+    fireEvent.click(ask);
+    expect(onAskAI).not.toHaveBeenCalled();
+  });
+
+  it('opens the chat everywhere else', () => {
+    asDemo(false);
+    const onAskAI = vi.fn();
+    render(<MemoryRouter><IssuePanel issue={base} onClose={noop} onResolve={noop} onMute={noop} onReopen={noop}
+      onAcknowledge={noop} onAskAI={onAskAI} onCopyLink={noop} /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: /issues.panel.askAI/ }));
+    expect(onAskAI).toHaveBeenCalledWith(base);
   });
 });

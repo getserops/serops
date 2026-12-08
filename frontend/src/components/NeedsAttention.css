@@ -70,3 +70,9 @@
   .attention-rest li { padding: 12px 16px; }
   .attention-rest-svc { display: none; }
 }
+
+/* A new install: what to connect before anything is watched (1.5.7). */
+.attention-setup { align-items: flex-start; }
+.attention-setup-icon { font-size: 22px; color: var(--text-tertiary); flex-shrink: 0; margin-top: 2px; }
+.attention-setup-list { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
+.attention-setup-list li + li { margin-top: 2px; }

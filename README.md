@@ -9,7 +9,7 @@
 
 [Live demo](https://app.serops.ai) · [Docs](https://serops.ai/docs/) · [Benchmark](https://serops.ai/benchmark) · [Changelog](https://serops.ai/docs/changelog/)
 
-**Benchmark:** the right root cause on 27 to 29 of 30 unseen synthetic incidents over three rounds, and on 66 of 84 analyses across four test estates we built on real clusters. Every miss is shown: [method and results](https://serops.ai/benchmark).
+**Benchmark:** the right root cause on 27 to 28 of 30 unseen synthetic incidents over three rounds, and on 66 of 84 analyses across four test estates we built on real clusters. Every miss is shown: [method and results](https://serops.ai/benchmark).
 
 ## Try it in one command
 

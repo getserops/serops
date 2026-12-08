@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 from django.test import SimpleTestCase
 
-from integrations.kubernetes_state import fetch_kubernetes_state, workload_name
+from integrations.kubernetes_state import fetch_kubernetes_state, same_image, workload_name
 
 T0 = datetime(2026, 11, 2, 14, 0, tzinfo=timezone.utc)
 START, END = T0, T0 + timedelta(minutes=15)
@@ -102,6 +102,41 @@ class KubernetesStateTest(SimpleTestCase):
         self.assertIn('image unchanged', change['detail'])
         self.assertIn('configuration or environment change', change['detail'])
         self.assertEqual(change['at'], (T0 - timedelta(minutes=28)).isoformat())
+
+    def test_the_same_image_spelt_two_ways_is_not_an_image_change(self):
+        # Studio L10 (18 Nov): kube-state-metrics gave the new pod's image as the
+        # spec wrote it for one scrape ("python:3.12-slim", no image_id yet), then
+        # as containerd resolved it. The detail read "image
+        # docker.io/library/python:3.12-slim -> python:3.12-slim".
+        dep = {'namespace': 'boutique', 'deployment': 'pricing'}
+        full = 'docker.io/library/python:3.12-slim'
+        prom = FakeProm({**NAMESPACE,
+            'kube_deployment_metadata_generation': [series(dep, 3, 3, 4, 4)],
+            'kube_deployment_spec_replicas': [series(dep, 1, 1, 1, 1)],
+            'kube_pod_container_info': [
+                series({'pod': 'pricing-8b4d96d6c-aaaaa', 'container': 'pricing', 'image': full}, 1, 1),
+                series({'pod': 'pricing-648d85589f-bbbbb', 'container': 'pricing', 'image': 'python:3.12-slim'}, 1,
+                       start=T0 - timedelta(minutes=28)),
+                series({'pod': 'pricing-648d85589f-bbbbb', 'container': 'pricing', 'image': full}, 1, 1,
+                       start=T0 - timedelta(minutes=27))],
+        })
+        [change] = fetch_kubernetes_state(prom, LABELS, START, END)['changes']
+        self.assertNotIn('->', change['detail'])
+        self.assertIn('image unchanged', change['detail'])
+
+    def test_same_image_reads_docker_hub_defaults_only(self):
+        for a, b in [('python:3.12-slim', 'docker.io/library/python:3.12-slim'),
+                     ('python:3.12-slim', 'index.docker.io/library/python:3.12-slim'),
+                     ('nginx', 'docker.io/library/nginx:latest'),
+                     ('acme/api:1.2', 'docker.io/acme/api:1.2'),
+                     ('python@sha256:abc', 'docker.io/library/python@sha256:abc')]:
+            self.assertTrue(same_image(a, b), (a, b))
+        for a, b in [('python:3.12-slim', 'python:3.13-slim'),
+                     ('ghcr.io/acme/api:1', 'docker.io/acme/api:1'),
+                     ('localhost:5000/app:1', 'app:1'),
+                     ('registry.example/library/python:3.12', 'python:3.12'),
+                     ('python:3.12', 'python@sha256:abc')]:
+            self.assertFalse(same_image(a, b), (a, b))
 
     def test_b5_release_with_a_new_image_and_no_replica_left(self):
         dep = {'namespace': 'boutique', 'deployment': 'paymentservice'}

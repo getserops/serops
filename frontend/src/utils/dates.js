@@ -37,6 +37,46 @@ export const userLocale = () => {
   return String(language).toLowerCase().startsWith('fr') ? 'fr-FR' : 'en-GB';
 };
 
+/**
+ * A time the server wrote without a zone ("2026-11-19T03:15:37.206", metric
+ * points) is UTC: the backend stores UTC. Browsers read such a string as
+ * local time, which moved the Metrics charts by the user's offset. A value
+ * that carries its zone, or is not an ISO string, is returned unchanged.
+ */
+export const asServerUtc = (value) => (
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(value) ? `${value}Z` : value
+);
+
+// A timestamp written inside a raw log line: day, clock, optional zone.
+const LINE_TIME = /(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})(?:[.,]\d+)?\s?(Z|UTC|[+-]\d{2}:?\d{2})?/;
+
+/**
+ * The time written in a raw log line, as the moment it names, or null.
+ * A line that writes its zone ("…03:23:00Z", "+01:00") is read in it. A line
+ * with no zone is read as UTC only when that agrees with the record's own
+ * time (within ten minutes); otherwise its zone is unknown and nothing is
+ * claimed. `written` is the clock as the line shows it, with its zone.
+ */
+export const lineTime = (message, recordTime) => {
+  const m = LINE_TIME.exec(message || '');
+  if (!m) return null;
+  const [, day, clock, zone] = m;
+  let iso;
+  let label;
+  if (zone) {
+    const utc = zone === 'Z' || zone === 'UTC' || /^[+-]00:?00$/.test(zone);
+    iso = `${day}T${clock}${utc ? 'Z' : zone.replace(/^([+-]\d{2})(\d{2})$/, '$1:$2')}`;
+    label = utc ? 'UTC' : zone;
+  } else {
+    const record = toDate(recordTime);
+    iso = `${day}T${clock}Z`;
+    if (!record || Math.abs(new Date(iso).getTime() - record.getTime()) > 10 * 60 * 1000) return null;
+    label = 'UTC';
+  }
+  const date = toDate(iso);
+  return date ? { date, written: `${clock} ${label}` } : null;
+};
+
 /** A Date, or null for an empty or unreadable value. */
 export const toDate = (value) => {
   if (value === null || value === undefined || value === '') return null;

@@ -33,7 +33,7 @@ import { Form } from 'react-bootstrap';
 import { useTranslation } from 'react-i18next';
 import { severityLabel } from '../utils/severityLabel';
 import { FaSearchPlus, FaSearchMinus, FaExpand } from 'react-icons/fa';
-import { formatAbsolute } from '../utils/dates';
+import { asServerUtc, formatAbsolute, formatDayMonth, formatTime, zoneLabel } from '../utils/dates';
 
 // Fixed order — determines lane stacking top-to-bottom.
 const LANE_ORDER = ['deploy', 'cicd', 'metric_anomaly', 'span_error', 'log'];
@@ -77,20 +77,23 @@ const MARGIN_RIGHT = 16;
 // skip malformed events rather than blowing up the whole chart.
 const toEpoch = (iso) => {
     if (!iso) return null;
-    const t = Date.parse(iso);
+    // Metric points come without a zone and are UTC (asServerUtc).
+    const t = Date.parse(asServerUtc(iso));
     return Number.isFinite(t) ? t : null;
 };
 
-const formatTick = (epoch, spanMs) => {
-    const d = new Date(epoch);
+// Axis labels in the user's zone (the user menu, else the browser's), through
+// utils/dates like every other time on screen. The last label carries the
+// zone ("04:22:11 CET"), so the axis is never read against the AI's UTC.
+export const formatTick = (epoch, spanMs, withZone = false) => {
+    let text;
     // Choose granularity by zoom span — no seconds when zoomed out.
     if (spanMs > 24 * 3600 * 1000) {
-        return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours().toString().padStart(2, '0')}:00`;
+        text = `${formatDayMonth(epoch)} ${formatTime(epoch, { seconds: false })}`;
+    } else {
+        text = formatTime(epoch, { seconds: spanMs <= 3600 * 1000 });
     }
-    if (spanMs > 3600 * 1000) {
-        return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
-    }
-    return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}:${d.getSeconds().toString().padStart(2, '0')}`;
+    return withZone ? `${text} ${zoneLabel(epoch)}` : text;
 };
 
 const BatchTimelineChart = ({
@@ -612,7 +615,7 @@ const BatchTimelineChart = ({
                                     fontSize="11"
                                     style={{ fill: 'var(--text-tertiary)' }}
                                 >
-                                    {formatTick(t, spanMs)}
+                                    {formatTick(t, spanMs, i === ticks.length - 1)}
                                 </text>
                             </g>
                         );

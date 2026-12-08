@@ -31,7 +31,7 @@ import DataService from '../services/data.service';
 import { tracePath } from '../utils/linkTargets';
 import BatchTimelineChart from './BatchTimelineChart';
 import './BatchTimeline.css';
-import { formatAbsolute, formatRelative } from '../utils/dates';
+import { asServerUtc, formatAbsolute, formatRelative } from '../utils/dates';
 
 const KIND_META = {
     log: {
@@ -81,7 +81,7 @@ const EventRow = ({ event }) => {
                         )}
                         {severityBadge(event.severity, t)}
                     </div>
-                    <small className="text-muted" title={formatAbsolute(event.time, { fallback: '' })}><FaClock className="me-1" />{formatTime(event.time)}</small>
+                    <small className="text-muted" title={formatAbsolute(asServerUtc(event.time), { fallback: '' })}><FaClock className="me-1" />{formatTime(asServerUtc(event.time))}</small>
                 </div>
                 <div className="mt-1">{event.summary || '—'}</div>
                 <EventDetail event={event} />

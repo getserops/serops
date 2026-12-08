@@ -271,6 +271,33 @@ def load_chats(seed_dir=SEED_DIR):
     return chats
 
 
+# The forms of written date a chat answer can hold. Bare times of day are not
+# listed: every delta is a whole number of days, so they stay true.
+CHAT_TEXT_FORMATS = ['iso', 'human', 'slash', 'clf', 'date']
+
+
+def shift_chat(chat, delta, capture_anchor):
+    """A copy of one chat with the dates written in its messages moved with the
+    analyses (first-visitor review, 27 Nov: the chat said "deployed
+    2026-11-17T23:59:36Z" beside an issue first seen on 26 Nov).
+
+    A chat was asked on an instance whose seed had already moved the analyses;
+    ``text_days_from_capture`` says by how many days (-1: the dates in the text
+    are the capture's, one day earlier). The text moves by ``delta`` less that,
+    so it lands on the same days as the analyses. ``capture_anchor`` is the
+    chat's analysis as captured, which tells a date of this incident from an
+    unrelated number.
+    """
+    if 'text_days_from_capture' not in chat:
+        raise ValueError('chat for %s: text_days_from_capture missing' % chat.get('batch'))
+    seconds = delta.total_seconds() - int(chat['text_days_from_capture']) * 86400
+    if not seconds:
+        return chat
+    moved = shift_times({'messages': chat.get('messages') or []}, seconds,
+                        {'/messages/*/text': CHAT_TEXT_FORMATS}, capture_anchor)
+    return dict(chat, messages=moved['messages'])
+
+
 def chat_exchanges(chat):
     """The messages of one chat file as ``(question, answer, offset_seconds)``:
     a ChatMessage row holds a question and its answer."""

@@ -10,6 +10,47 @@ means backend + frontend + Helm chart appVersion all match.
 
 ## [Unreleased]
 
+## [1.5.7] - 2026-12-08
+
+### Fixed
+
+- **"Ask AI" in the read-only demo** (first-visitor review, item 3): the
+  button of the issue panel and the entry of the Issues row menu are off in
+  the demo, with the read-only sentence as their tooltip, like the other
+  writes. Chat is off in the demo, so the button posted the issue as the
+  visitor's message and nothing answered. Outside the demo, the posted
+  issue now reads in the dark theme: its "Recommended Action" heading was a
+  light grey box with dark text, and its time took the user bubble's white.
+- **Metrics: the gauge says what it averages** (first-visitor review,
+  item 7): "Average Usage" is now "Average of the line", with a note under
+  it: the chart's line is the busiest service at each moment, and each
+  service's own average is in "By service". The figure is unchanged; it no
+  longer reads as the average of the services listed beside it.
+- **Every time on screen shows its zone** (first-visitor review, item 1).
+  The Metrics charts and the correlated timeline printed clocks in the
+  browser's zone with no zone shown, and the metric points, which the
+  server writes in UTC without a zone, were read as local time: an hour
+  off in Paris. Both now go through `utils/dates` in the user's zone, the
+  chart titles and the timeline's last label name the zone, and a raw log
+  line that writes its own time shows the same moment in the user's zone
+  under it ("03:23:00 UTC = 04:23:00 CET"). The Overview's recent analyses,
+  the chat and the top bar's clock carry the zone too.
+- **A fresh install no longer claims what it does not have** (track 1,
+  findings 2 to 4). The empty Log and Metric Providers tabs said "Using
+  system default until you add one", and there is no default: they now say
+  so and what adding one does. On AI Providers, a provider shows "Active"
+  only once the organisation has set it up (a key, or the URL alone for a
+  keyless one such as Ollama), "Not set up" otherwise; every provider said
+  "Active", keys or not. With no open issue and setup unfinished, the
+  Overview says "Nothing is watched yet" and lists what is missing (an AI
+  model, a log source, a project, a service), each linking to where it is
+  set up, in place of "All clear … Sentinel keeps watching logs, metrics,
+  traces and deploys".
+- **AI Providers says why a URL is refused** (track 1, finding 1): saving a
+  Base URL the server refuses showed a generic error; the screen now shows
+  the server's reason. A Docker Compose service name such as
+  `http://ollama:11434/v1` is accepted (backend 1.5.7).
+
 ## [1.5.6] - 2026-11-26
 
 ### Changed

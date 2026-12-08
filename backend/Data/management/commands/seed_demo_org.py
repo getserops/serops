@@ -115,6 +115,8 @@ SEED_DEMO_PLACEHOLDER = 'SEED_DEMO_PLACEHOLDER_NOT_A_REAL_SECRET'
 # The on-call example on Alerts & routing (video v11, line 12).
 DEMO_ONCALL_CHANNEL = 'Acme on-call (Slack)'
 DEMO_ONCALL_RULE = 'Production critical to on-call'
+# The demo's escalation rule: level 1 after 15 minutes, level 2 after 45.
+ESCALATION_DELAYS_MINUTES = (15, 45)
 
 # Team members get an address on a reserved domain (RFC 2606): no mail
 # sent to it, a password reset link included, can reach anyone.
@@ -177,7 +179,7 @@ class Command(BaseCommand):
             batches = self._load_analyses(org, seeds, projects, team)
             issues = self._load_issues(org, seeds, delta, projects, batches, team)
             self._load_traces(org, seeds)
-            self._load_chats(org, user, batches)
+            self._load_chats(org, user, batches, delta)
 
             self._seed_notifications(org, user, issues)
             self._seed_audit_log(org)
@@ -399,6 +401,10 @@ class Command(BaseCommand):
             },
         )
         rule.targets.set([channel])
+        # Rules the seed did not create go: the old demo org kept the
+        # "Catch-all (auto-created 2026-09-26)" rule that notifications
+        # migration 0005 back-filled, active with no target left.
+        NotificationRoutingRule.objects.filter(organisation=org).exclude(pk=rule.pk).delete()
 
     # ── Integrations: what each environment had connected ─────────────
 
@@ -739,14 +745,16 @@ class Command(BaseCommand):
     # ── Chat sessions ─────────────────────────────────────────────────
 
     @staticmethod
-    def _load_chats(org: Organisations, user: User, batches: dict[str, AIAnalyzedBatch]) -> None:
+    def _load_chats(org: Organisations, user: User, batches: dict[str, AIAnalyzedBatch], delta) -> None:
         """Load ``demo_seed/chat/*.json`` when there are any (format in
         ``demo_seed_loader.load_chats``). A session belongs to the demo
-        user, so it shows in the visitor's chat history."""
+        user, so it shows in the visitor's chat history. The dates written
+        in the answers move with the analyses (``shift_chat``)."""
         for chat in seed_files.load_chats():
             batch = batches.get(chat.get('batch'))
             if batch is None:
                 continue
+            chat = seed_files.shift_chat(chat, delta, batch.timestamp - delta)
             exchanges = seed_files.chat_exchanges(chat)
             base = batch.analyzed_at or batch.timestamp
             session = ChatSession.objects.create(
@@ -777,10 +785,12 @@ class Command(BaseCommand):
         """
         still_open = [i for i in issues if i.status == 'OPEN']
         resolved = [i for i in issues if i.status == 'RESOLVED']
+        # Every time here moves with the issues (first-visitor review, 27 Nov:
+        # the bell said "7 hours ago" for issues last seen a day before).
         for issue in still_open:
             if issue.severity != 'CRITICAL':
                 continue
-            Notification.objects.create(
+            note = Notification.objects.create(
                 user=user,
                 subject=f'[CRITICAL] {issue.issue_type} on {issue.component}',
                 message=issue.description[:200] if issue.description else '',
@@ -789,8 +799,34 @@ class Command(BaseCommand):
                 issue=issue,
                 is_read=False,
             )
+            Notification.objects.filter(pk=note.pk).update(created_at=issue.created_at)
+            # The escalations the rule below made while the issue stayed
+            # unacknowledged, worded as notifications.tasks words them. The
+            # issue is stored as escalated, so check_escalations does not
+            # escalate it again on the day of the reseed.
+            for level, minutes in enumerate(ESCALATION_DELAYS_MINUTES, 1):
+                escalation = Notification.objects.create(
+                    user=user,
+                    subject=f'ESCALATION (Level {level}): {issue.issue_type} in {issue.project.name}',
+                    message=f'Issue unacknowledged for {level * 15}+ minutes. {(issue.description or "")[:300]}',
+                    notification_type='escalation',
+                    issue=issue,
+                    batch_id=issue.batch.batch_id,
+                    # A day old: listed in the bell, not counted as unread.
+                    is_read=True,
+                )
+                Notification.objects.filter(pk=escalation.pk).update(
+                    created_at=issue.created_at + timedelta(minutes=minutes))
+            Issue.objects.filter(pk=issue.pk).update(escalation_level=len(ESCALATION_DELAYS_MINUTES))
+        # The Slack channel never sends (placeholder webhook); its last send is
+        # when its rule (critical, production) would last have sent: the newest
+        # such issue.
+        sent = [i.created_at for i in issues if i.severity == 'CRITICAL' and i.environment == 'production']
+        if sent:
+            IncidentNotificationChannel.objects.filter(organisation=org, name=DEMO_ONCALL_CHANNEL).update(
+                last_sent_at=max(sent))
         project_names = sorted({i.project.name for i in issues})
-        Notification.objects.create(
+        digest = Notification.objects.create(
             user=user,
             subject=f'Digest: {len(resolved)} issues resolved, {len(still_open)} open',
             message=(
@@ -801,6 +837,8 @@ class Command(BaseCommand):
             notification_type='digest',
             is_read=True,
         )
+        if issues:
+            Notification.objects.filter(pk=digest.pk).update(created_at=max(i.last_seen_at for i in issues))
 
         # Subscribe the demo user to every project so the Notification
         # Preferences page shows rows instead of an empty state.
@@ -822,8 +860,8 @@ class Command(BaseCommand):
             project=None,
             severity='CRITICAL',
             defaults={
-                'level_1_delay_minutes': 15,
-                'level_2_delay_minutes': 45,
+                'level_1_delay_minutes': ESCALATION_DELAYS_MINUTES[0],
+                'level_2_delay_minutes': ESCALATION_DELAYS_MINUTES[1],
                 'is_active': True,
             },
         )

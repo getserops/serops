@@ -1060,7 +1060,7 @@ class SeedDemoChatSessionsTest(TestCase):
     def test_chat_files_are_loaded_onto_their_analysis(self):
         chat = {
             'schema': seed_files.CHAT_SCHEMA, 'title': 'Synthetic test chat', 'batch': 'studio-L7-r1',
-            'model': MODEL_USED,
+            'text_days_from_capture': 0, 'model': MODEL_USED,
             'messages': [
                 {'role': 'user', 'text': 'First question', 'offset_seconds': 60},
                 {'role': 'assistant', 'text': 'First answer', 'offset_seconds': 70},
@@ -1195,3 +1195,77 @@ class SeedDemoSchedulersTest(TestCase):
         self.assertEqual(called, [real_binding.pk])
         self.assertNotIn(demo_binding.pk, called)
         self.assertFalse(Pipeline.objects.filter(organisation=self.org).exists())
+
+
+class SeedDemoTimesMoveTogetherTest(TestCase):
+    """First-visitor review of the 1.5.6 demo (27 Nov), items 4, 6 and 8: every
+    time a visitor reads moves with the analyses, and the seed keeps no routing
+    rule it did not create."""
+
+    @classmethod
+    def setUpTestData(cls):
+        _ensure_claude()
+        cls.org = _seed()
+        # The old demo org kept the rule notifications migration 0005 back-filled;
+        # another organisation's rule must survive the reseed.
+        NotificationRoutingRule.objects.create(organisation=cls.org, name='Catch-all (auto-created 2026-09-26)',
+                                               is_active=True)
+        cls.other = Organisations.objects.create(name='Not the demo')
+        NotificationRoutingRule.objects.create(organisation=cls.other, name='Catch-all (auto-created 2026-09-26)',
+                                               is_active=True)
+        cls.org = _seed()
+        cls.delta = seed_files.whole_day_delta(seed_files.load_seeds(), timezone.now())
+        cls.issues = list(Issue.objects.filter(organisation=cls.org))
+        cls.critical_open = [i for i in cls.issues if i.severity == 'CRITICAL' and i.status == 'OPEN']
+
+    def test_critical_notifications_are_dated_when_their_issue_was_raised(self):
+        self.assertTrue(self.critical_open)
+        for issue in self.critical_open:
+            note = Notification.objects.get(issue=issue, notification_type='critical_issue')
+            self.assertEqual(note.created_at, issue.created_at, issue.component)
+
+    def test_escalations_follow_the_rule_from_the_issue_and_are_not_made_again(self):
+        from notifications.tasks import check_escalations
+        for issue in self.critical_open:
+            times = list(Notification.objects.filter(issue=issue, notification_type='escalation')
+                         .order_by('created_at').values_list('created_at', flat=True))
+            self.assertEqual(times, [issue.created_at + timedelta(minutes=15), issue.created_at + timedelta(minutes=45)])
+            self.assertEqual(issue.escalation_level, 2)
+        before = Notification.objects.filter(notification_type='escalation').count()
+        check_escalations()
+        self.assertEqual(Notification.objects.filter(notification_type='escalation').count(), before)
+
+    def test_no_notification_is_dated_at_the_reseed(self):
+        newest_issue = max(i.last_seen_at for i in self.issues)
+        latest = Notification.objects.filter(user__organisation=self.org).latest('created_at').created_at
+        self.assertLessEqual(latest, max(newest_issue, max(i.created_at for i in self.critical_open) + timedelta(minutes=45)))
+        digest = Notification.objects.get(user__organisation=self.org, notification_type='digest')
+        self.assertEqual(digest.created_at, newest_issue)
+
+    def test_the_slack_channel_last_sent_with_its_rule_and_still_cannot_send(self):
+        from notifications.incident_dispatcher import _is_demo_placeholder
+        channel = IncidentNotificationChannel.objects.get(organisation=self.org)
+        matching = [i.created_at for i in self.issues if i.severity == 'CRITICAL' and i.environment == 'production']
+        self.assertTrue(matching)
+        self.assertEqual(channel.last_sent_at, max(matching))
+        self.assertEqual(channel.get_webhook_url(), SEED_DEMO_PLACEHOLDER)
+        self.assertTrue(_is_demo_placeholder(channel))
+
+    def test_only_the_seeds_routing_rule_is_left_and_no_other_org_is_touched(self):
+        self.assertEqual(list(NotificationRoutingRule.objects.filter(organisation=self.org).values_list('name', flat=True)),
+                         ['Production critical to on-call'])
+        self.assertTrue(NotificationRoutingRule.objects.filter(organisation=self.other).exists())
+
+    def test_dates_inside_the_chat_answers_move_with_the_analyses(self):
+        # fleet-K7-r1: the commit deployed at 23:59:36Z the day before the
+        # capture's analysis (18 Nov); the chat, asked on a demo one day back,
+        # wrote 17 Nov.
+        on_the_day = (datetime(2026, 11, 18, tzinfo=dt_timezone.utc) + self.delta).date().isoformat()
+        answers = ' '.join(ChatMessage.objects.filter(chat_session__user__organisation=self.org)
+                           .values_list('response', flat=True))
+        self.assertIn(f'{on_the_day}T23:59:36Z', answers)
+        self.assertNotIn('2026-11-17T23:59:36Z', answers)
+
+    def test_a_chat_without_its_date_basis_is_refused(self):
+        with self.assertRaises(ValueError):
+            seed_files.shift_chat({'batch': 'x', 'messages': []}, timedelta(days=3), '2026-11-19T00:00:00Z')

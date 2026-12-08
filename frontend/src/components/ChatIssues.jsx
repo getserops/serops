@@ -490,7 +490,7 @@ const ChatIssues = () => {
                   )}
                 </div>
                 <div className="message-time">
-                  {formatTime(msg.timestamp, { seconds: false })}
+                  {formatTime(msg.timestamp, { seconds: false, zone: true })}
                 </div>
               </div>
             </div>
@@ -523,7 +523,7 @@ const ChatIssues = () => {
                   )}
                 </div>
                 <div className="message-time">
-                  {formatTime(msg.timestamp, { seconds: false })}
+                  {formatTime(msg.timestamp, { seconds: false, zone: true })}
                 </div>
               </div>
             </div>
