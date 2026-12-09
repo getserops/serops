@@ -10,6 +10,37 @@ means backend + frontend + Helm chart appVersion all match.
 
 ## [Unreleased]
 
+## [1.5.8] - 2026-12-09
+
+### Fixed
+
+- **Screens review before the launch** (review week, merged list S3–S7, S10, S14):
+  - The Getting Started wizard follows the app's theme: in dark mode it was
+    a white panel under near-white headings, its dialogs too. On a phone the
+    seven step labels ran off the edge; the dots stand alone there, with
+    "Step 2 of 7: Observability" under them, and the wizard leaves a quarter
+    of the screen free.
+  - The Overview's "N total analyses" and "View all N analyses" are the
+    count the Analyses page shows. The Overview counted only analyses with
+    text: 12 there, "of 14" on the page it opens.
+  - "N unread" counts the entries the notifications list shows: the
+    escalation levels of one issue are one entry there, and the count said
+    9 over a list of 7.
+  - The empty Analyses page no longer reads "Showing 1-0 of 0", says how
+    analyses arrive with a link to the sample incident, and "Analyze with
+    AI" says why it is greyed (tick analyses first).
+  - Code changes of the sample incident shows the sample's commit; it asked
+    the server, which has no such batch, and read the 404 as "no commits".
+    A failed request now says the changes could not be loaded.
+  - A commit whose diff SerOps never read says "diff not read" instead of
+    "0 files +0 −0", which looked like an empty commit; the totals leave
+    such commits out and say how many. The batch's `diff_fetched` decides
+    when it is there; in a batch built before, a commit with no file and
+    zero counts is taken as not read.
+  - At phone width the demo's read-only note in Settings wraps instead of
+    stopping mid-sentence, and a card label of a stacked table breaks
+    between words only ("CORRESPONDANC / E").
+
 ## [1.5.7] - 2026-12-08
 
 ### Fixed

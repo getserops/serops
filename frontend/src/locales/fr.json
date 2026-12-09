@@ -253,6 +253,7 @@
     "search": "Rechercher",
     "searchPlaceholder": "Rechercher des analyses...",
     "analyzeWithAI": "Analyser avec l'IA",
+    "analyzeNeedsSelection": "Cochez d'abord une ou plusieurs analyses dans la liste.",
     "environment": "Environnement",
     "allEnvironments": "Tous les environnements",
     "production": "Production",
@@ -1005,6 +1006,8 @@
     "allAuthors": "Tous les auteurs",
     "noChangesFound": "Aucune modification du code trouvée",
     "noCommitsRecorded": "Aucun commit n'a été enregistré dans la fenêtre temporelle de ce lot.",
+    "loadFailed": "Les modifications du code n'ont pas pu être chargées",
+    "loadFailedHint": "Rechargez la page pour réessayer.",
     "totalCommits": "Total des commits",
     "filesChanged": "Fichiers modifiés",
     "additions": "Ajouts",
@@ -1012,7 +1015,10 @@
     "recentCommits": "Commits récents",
     "unknown": "inconnu",
     "noMessage": "Pas de message",
-    "files": "fichiers"
+    "files": "fichiers",
+    "diffNotRead": "diff non lu",
+    "diffNotReadNote_one": "Le diff de {{count}} commit n'a pas été lu : les totaux ne le comptent pas.",
+    "diffNotReadNote_other": "Les diffs de {{count}} commits n'ont pas été lus : les totaux ne les comptent pas."
   },
   "metricsDetail": {
     "title": "Métriques",
@@ -2452,6 +2458,7 @@
     "loading": "Chargement",
     "setupProgress": "Progression de la configuration",
     "setupPercent": "Configuration — {{percent}} %",
+    "stepOf": "Étape {{n}} sur {{total}} : {{name}}",
     "clickToExpand": "Cliquez pour développer",
     "title": "Premiers pas",
     "subtitle": "Connectez les éléments pour que nous puissions lancer votre première analyse IA.",

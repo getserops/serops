@@ -16,6 +16,43 @@ v1.0.0. Entries under **[Unreleased]** ship in the next tagged release.
 
 ---
 
+## [1.5.8] - 2026-12-09
+
+Screen fixes from the review before the launch: the Getting Started wizard
+follows the theme and fits a phone, the Overview's counts match the pages they
+open, and a commit whose diff was never read says so. No database migration.
+
+Set `SEROPS_VERSION=1.5.8` or `--version 1.5.8`. See the
+[upgrade notes](deployment/upgrading.md#158-screen-fixes-before-the-launch).
+
+### Changed
+
+- **Demo data**: a demo project's services include every workload its
+  Metrics page shows; it listed fewer before.
+
+### Fixed
+
+- **Getting Started wizard**: it follows the app's theme (in dark mode it was
+  a white panel under near-white headings, its dialogs too). On a phone the
+  step labels no longer run off the edge: the dots stand alone, with
+  "Step 2 of 7: Observability" under them.
+- **Overview counts**: "N total analyses" and "View all N analyses" are the
+  count the Analyses page shows; the Overview counted only analyses with text.
+- **Notifications**: "N unread" counts the entries the list shows; the
+  escalation levels of one issue are one entry.
+- **Empty Analyses page**: no longer reads "Showing 1-0 of 0", says how
+  analyses arrive with a link to the sample incident, and "Analyze with AI"
+  says why it is greyed.
+- **Code changes**: the sample incident shows its commit, and a failed request
+  says the changes could not be loaded instead of "no commits". A commit
+  whose diff SerOps never read says "diff not read" instead of
+  "0 files +0 −0"; the totals leave such commits out and say how many.
+- **Phone width**: the demo's read-only note in Settings wraps instead of
+  stopping mid-sentence, and a stacked table's card labels break between
+  words only.
+
+---
+
 ## [1.5.7] - 2026-12-08
 
 Shorter analysis text with every time in its zone, times on screen that name

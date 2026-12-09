@@ -302,6 +302,11 @@ class CodeChange(models.Model):
                 } 
                 for f in self.diff_summary.get('files', [])
             ][:10],
+            # Whether the diff had been read when the batch took this copy
+            # (review week S10): with no files and zero stats, the screen
+            # says "diff not read" rather than showing an empty commit.
+            # Not part of the prompt (ai_model/diff_selection.py).
+            'diff_fetched': bool(self.diff_fetched),
         }
         if deployed_at is not None and deploy_status not in (None, '', 'success'):
             # A pipeline that failed or was cancelled shipped nothing: it is

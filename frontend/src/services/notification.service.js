@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { groupEscalations } from '../utils/notificationTitle';
 
 const API_BASE_URL = import.meta.env.VITE_BASE_URL || 'http://127.0.0.1:8000/api';
 
@@ -56,10 +57,13 @@ class NotificationService {
     });
   }
 
-  getUnreadCount() {
-    return this.api.get('unread-count/', {
-      headers: this._getAuthHeaders()
-    });
+  // Unread as the list shows them: the escalation levels of one issue are
+  // one entry there, so the stored count said "9 unread" over 7 entries.
+  // Same response shape as the server's unread-count.
+  async getUnreadCount() {
+    const response = await this.getAllNotifications({ is_read: false });
+    const notes = Array.isArray(response.data) ? response.data : [];
+    return { data: { unread_count: groupEscalations(notes).length } };
   }
 
   deleteNotification(id) {

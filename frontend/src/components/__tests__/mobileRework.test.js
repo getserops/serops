@@ -29,9 +29,12 @@ describe('A2: the first screen on a phone', () => {
     expect(navbar).toContain('aria-expanded={pickersOpen}');
   });
 
-  it('drops the subtitle of the page header and shortens the settings note', () => {
+  it('drops the subtitle of the page header; the settings note wraps, smaller (review S14)', () => {
     expect(phone(read('../styles/design.css'))).toContain('.page-header-subtitle { display: none; }');
-    expect(phone(read('settings/SettingsLayout.css'))).toMatch(/\.settings-readonly-notice:not\(\.is-expanded\) \{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; \}/);
+    const settings = phone(read('settings/SettingsLayout.css'));
+    expect(settings).toContain('.settings-readonly-notice { margin-bottom: var(--space-2); font-size: var(--text-xs); }');
+    // Cut to one line, it stopped before saying why nothing saves.
+    expect(settings).not.toMatch(/settings-readonly-notice[^{]*\{[^}]*(nowrap|ellipsis)/);
   });
 
   it('has its new labels in English and French', () => {

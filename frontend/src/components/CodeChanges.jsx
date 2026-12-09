@@ -18,6 +18,7 @@ const CodeChanges = () => {
     const isFocused = (change) => Boolean(focusSha && change.sha && change.sha.toLowerCase().startsWith(focusSha));
     const [codeChanges, setCodeChanges] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
     const [filters, setFilters] = useState({
         branch: "All Branches",
         author: "All Authors",
@@ -31,12 +32,14 @@ const CodeChanges = () => {
 
                 const response = await DataService.getBatchCodeChanges(batchId);
 
+                setFailed(Boolean(response?.failed));
                 if (response?.results) {
                     setCodeChanges(response.results);
                 }
             } catch (error) {
                 console.error("Failed to fetch code changes:", error);
                 setCodeChanges([]);
+                setFailed(true);
             } finally {
                 setLoading(false);
             }
@@ -64,9 +67,14 @@ const CodeChanges = () => {
 
     // Calculate stats
     const totalCommits = filteredChanges.length;
-    const totalAdditions = filteredChanges.reduce((sum, c) => sum + (c.stats?.additions || 0), 0);
-    const totalDeletions = filteredChanges.reduce((sum, c) => sum + (c.stats?.deletions || 0), 0);
-    const totalFilesChanged = filteredChanges.reduce((sum, c) => sum + (c.stats?.files || 0), 0);
+    // Commits whose diff was not read count no files: the totals leave them
+    // out, say so, and show a dash when no diff was read at all.
+    const read = filteredChanges.filter((c) => c.diff_read !== false);
+    const unread = totalCommits - read.length;
+    const sum = (key) => (read.length ? read.reduce((n, c) => n + (c.stats?.[key] || 0), 0) : null);
+    const totalAdditions = sum('additions');
+    const totalDeletions = sum('deletions');
+    const totalFilesChanged = sum('files');
 
     if (loading) {
         return (
@@ -120,7 +128,15 @@ const CodeChanges = () => {
                 }
             />
 
-            {codeChanges.length === 0 ? (
+            {failed ? (
+                <div className="ds-section">
+                    <div className="ds-empty-state" role="alert">
+                        <div className="ds-empty-state-icon"><FiGitCommit /></div>
+                        <div className="ds-empty-state-title">{t('codeChanges.loadFailed')}</div>
+                        <div className="ds-empty-state-body">{t('codeChanges.loadFailedHint')}</div>
+                    </div>
+                </div>
+            ) : codeChanges.length === 0 ? (
                 <div className="ds-section">
                     <div className="ds-empty-state">
                         <div className="ds-empty-state-icon"><FiGitCommit /></div>
@@ -137,17 +153,24 @@ const CodeChanges = () => {
                         </div>
                         <div className="cc-number">
                             <span className="cc-number-label">{t('codeChanges.filesChanged')}</span>
-                            <span className="cc-number-value">{totalFilesChanged}</span>
+                            <span className="cc-number-value">{totalFilesChanged ?? '—'}</span>
                         </div>
                         <div className="cc-number">
                             <span className="cc-number-label">{t('codeChanges.additions')}</span>
-                            <span className="cc-number-value cc-add">+{totalAdditions}</span>
+                            {totalAdditions == null
+                                ? <span className="cc-number-value">—</span>
+                                : <span className="cc-number-value cc-add">+{totalAdditions}</span>}
                         </div>
                         <div className="cc-number">
                             <span className="cc-number-label">{t('codeChanges.deletions')}</span>
-                            <span className="cc-number-value cc-del">−{totalDeletions}</span>
+                            {totalDeletions == null
+                                ? <span className="cc-number-value">—</span>
+                                : <span className="cc-number-value cc-del">−{totalDeletions}</span>}
                         </div>
                     </div>
+                    {unread > 0 && (
+                        <p className="cc-unread-note">{t('codeChanges.diffNotReadNote', { count: unread })}</p>
+                    )}
 
                     <section className="ds-section">
                         <div className="ds-section-head">
@@ -169,9 +192,15 @@ const CodeChanges = () => {
                                         </div>
                                     </div>
                                     <div className="cc-stats">
-                                        <span className="cc-files"><FiFile aria-hidden="true" /> {change.stats?.files || 0} {t('codeChanges.files')}</span>
-                                        <span className="cc-add">+{change.stats?.additions || 0}</span>
-                                        <span className="cc-del">−{change.stats?.deletions || 0}</span>
+                                        {change.diff_read === false ? (
+                                            <span className="cc-files cc-nodiff"><FiFile aria-hidden="true" /> {t('codeChanges.diffNotRead')}</span>
+                                        ) : (
+                                            <>
+                                                <span className="cc-files"><FiFile aria-hidden="true" /> {change.stats?.files || 0} {t('codeChanges.files')}</span>
+                                                <span className="cc-add">+{change.stats?.additions || 0}</span>
+                                                <span className="cc-del">−{change.stats?.deletions || 0}</span>
+                                            </>
+                                        )}
                                     </div>
                                 </li>
                             ))}

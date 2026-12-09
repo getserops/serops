@@ -80,6 +80,12 @@ upgrades are safe with a brief restart.
 
 Releases that need something from you after upgrading. Migrations run on their own (`docker compose up` / the Helm migrate job).
 
+### 1.5.8: screen fixes before the launch
+
+- **No migration and no new setting**: set the version and restart. Chart 0.2.10 changes only `appVersion`.
+- **Code changes**: a commit whose diff SerOps never read now says "diff not read" instead of "0 files +0 −0". In analyses stored before the upgrade, a commit with no file and zero counts is shown the same way.
+- **Going back to 1.5.7**: set the version back. There is no database step.
+
 ### 1.5.7: shorter analysis text, AI Base URL
 
 - **No migration and no new setting**: set the version and restart. Chart 0.2.9 changes only `appVersion`.
@@ -217,7 +223,7 @@ The rest of this page (`scripts/backup.sh`, `.env`, `docker compose`) is for the
 Set the release you are upgrading to in `.env`. Without it, `docker compose pull` fetches the version written in `docker-compose.yml` again:
 
 ```env
-SEROPS_VERSION=1.5.7
+SEROPS_VERSION=1.5.8
 ```
 
 ### Step 3: Pull New Images

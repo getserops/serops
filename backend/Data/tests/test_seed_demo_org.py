@@ -186,6 +186,24 @@ class SeedDemoOrgContentShapeTest(TestCase):
         for (project, component) in OPEN_ISSUES:
             self.assertTrue(ProjectService.objects.filter(project__name=project, name=component).exists())
 
+    def test_every_service_the_metrics_show_is_a_service_of_its_project(self):
+        # Review week S9: Shopfront listed 6 services, its Metrics page 12.
+        for _, doc in self.captured:
+            project = doc['project']['name']
+            names = set(ProjectService.objects.filter(project__organisation=self.org, project__name=project)
+                        .values_list('name', flat=True))
+            shown = set()
+            for by_service in doc['batch']['data']['metrics_summary']['per_service'].values():
+                shown.update(by_service)
+            shown.discard('default')
+            with self.subTest(project=project):
+                self.assertLessEqual(shown, names)
+                self.assertNotIn('default', names)
+        shopfront = set(ProjectService.objects.filter(project__organisation=self.org, project__name='Shopfront')
+                        .values_list('name', flat=True))
+        self.assertTrue({'cartservice', 'emailservice', 'loadgenerator', 'redis-cart', 'recommendationservice'} <= shopfront)
+        self.assertEqual(len(shopfront), 12)
+
     def test_integrations_are_the_stores_each_environment_had_with_no_address_or_credential(self):
         stores = {(i.cluster.name, i.provider, tuple(i.capabilities))
                   for i in ObservabilityIntegration.objects.filter(organisation=self.org).select_related('cluster')}

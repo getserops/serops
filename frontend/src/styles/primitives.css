@@ -219,12 +219,16 @@
   .table-stack td::before {
     content: attr(data-label);
     flex: 0 0 38%;
-    max-width: 38%;
     color: var(--text-secondary);
     font-size: var(--text-xs);
     text-transform: uppercase;
     letter-spacing: 0.04em;
     text-align: left;
+    /* A label breaks between words only ("CORRESPONDANC / E" in French):
+       a long word widens it, up to half the card. */
+    overflow-wrap: normal;
+    min-width: min-content;
+    max-width: 50%;
   }
   .table-stack td > * { min-width: 0; max-width: 100%; }
   /* A card that stands for one record with its own page (an analysis, a

@@ -36,7 +36,7 @@
   "components/TraceDetail.jsx": 3,
   "components/TrendAnalysisChart.jsx": 3,
   "components/investigate/Investigate.css": 3,
-  "components/onboarding/OnboardingWizard.css": 32,
+  "components/onboarding/OnboardingWizard.css": 11,
   "components/settings/ObservabilitySettings.jsx": 14,
   "components/settings/SettingsLayout.css": 240,
   "index.css": 100,

@@ -105,7 +105,7 @@ kubectl create namespace serops
 As on AKS: [secrets and values](aks.md#3-secrets-and-values), then
 
 ```bash
-helm install serops oci://ghcr.io/getserops/charts/serops --version 1.5.7 \
+helm install serops oci://ghcr.io/getserops/charts/serops --version 1.5.8 \
   -n serops -f eks-values.yaml --wait --timeout 15m
 kubectl -n serops get certificate serops-tls      # READY True
 ```

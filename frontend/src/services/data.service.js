@@ -583,6 +583,33 @@ const getAllIssues = async () => {
   }
 };
 
+// The Analyses page's own "of N", for a page that links to it (the
+// Overview): the same request with one row. Throws on failure, so a caller
+// can keep its own figure rather than show 0.
+const getBatchTotal = async ({ environment = 'all', cluster = null } = {}) => {
+  const params = _mergeDeploymentFilter({
+    limit: 1,
+    offset: 0,
+    environment,
+    project: 'all',
+    ...(cluster != null && { cluster }),
+  });
+  const response = await apiClient.get(API_URL, { params });
+  const total = response.data?.pagination?.total;
+  return Number.isFinite(total) ? total : null;
+};
+
+// S10 (review week): a commit is saved first and its diff fetched later, so
+// a batch can hold commits whose diff SerOps never read. They were shown as
+// "0 files +0 −0", like an empty commit. `diff_fetched` says so for batches
+// built once the backend writes it; a batch built before has no flag, and
+// a commit there with no file and zero counts is taken as not read.
+export const diffRead = (change) => {
+  if (typeof change?.diff_fetched === 'boolean') return change.diff_fetched;
+  const s = change?.stats || {};
+  return Boolean((change?.files || []).length || s.files || s.additions || s.deletions);
+};
+
 const getBatchCodeChanges = async (batchId) => {
   if (!batchId) {
     console.error("No batch ID provided");
@@ -590,10 +617,13 @@ const getBatchCodeChanges = async (batchId) => {
   }
 
   try {
-    const response = await apiClient.get(`${API_URL}/${batchId}/`);
+    // The sample incident is a fixture with no server row: its commit is in
+    // the fixture (the API answered 404, shown as "no commits").
+    const payload = isSampleBatch(batchId)
+      ? (await loadSampleIncident()).details
+      : (await apiClient.get(`${API_URL}/${batchId}/`)).data;
 
-
-    const codeChanges = response.data.data?.code_changes || [];
+    const codeChanges = payload?.data?.code_changes || [];
 
     // Format code changes for display
     const formattedChanges = codeChanges.map((change, index) => ({
@@ -606,6 +636,7 @@ const getBatchCodeChanges = async (batchId) => {
       service_name: change.service_name || null,  // NEW: Which service this commit belongs to
       stats: change.stats || { files: 0, additions: 0, deletions: 0 },
       files: change.files || [],
+      diff_read: diffRead(change),
     }));
 
 
@@ -614,8 +645,9 @@ const getBatchCodeChanges = async (batchId) => {
       count: formattedChanges.length,
     };
   } catch (error) {
+    // Not "no commits": the page says they could not be loaded.
     console.error("Error fetching batch code changes:", error);
-    return { results: [], count: 0 };
+    return { results: [], count: 0, failed: true };
   }
 };
 
@@ -835,6 +867,7 @@ export default {
   getBatchMetrics,
   buildMetricSummary,
   getBatchCodeChanges,
+  getBatchTotal,
   triggerBatchAnalysis,
   getNextBatchPage,
   getAllIssues,

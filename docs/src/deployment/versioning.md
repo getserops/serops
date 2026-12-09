@@ -38,7 +38,7 @@ A running SerOps deployment has three versioned pieces:
 | Piece | What it is | Where the version lives |
 |---|---|---|
 | **App version** | The SerOps release itself (backend + frontend as a coordinated pair) | `SEROPS_VERSION` env var → image tag |
-| **Helm chart version** | The packaging format for K8s installs | The published chart's version is the release's version: chart 1.5.7 deploys SerOps 1.5.7 |
+| **Helm chart version** | The packaging format for K8s installs | The published chart's version is the release's version: chart 1.5.8 deploys SerOps 1.5.8 |
 | **Helm appVersion** | The default SerOps app version the chart pulls | The same release number |
 
 The chart is published with the release tag as both its version and its
@@ -107,11 +107,11 @@ values:
 backend:
   image:
     repository: ghcr.io/getserops/backend
-    tag: "1.5.7"
+    tag: "1.5.8"
 frontend:
   image:
     repository: ghcr.io/getserops/frontend
-    tag: "1.5.7"
+    tag: "1.5.8"
 ```
 
 The Celery worker, Celery beat and the migration job run the backend image

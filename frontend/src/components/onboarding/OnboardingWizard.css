@@ -12,15 +12,21 @@
     max-height: calc(100vh - 48px);
     overflow-y: auto;
     z-index: 1040;  /* below dialogs (Bootstrap 1050/1055, MUI 1300): it covered their buttons */
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
     border-radius: 16px;
-    background: linear-gradient(145deg, #ffffff 0%, #f8f9fa 100%);
-    border: 1px solid rgba(0, 0, 0, 0.08);
     transition: all 0.3s ease;
 }
 
-.onboarding-wizard:hover {
-    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.2);
+/* Our tokens, so the panel follows the app's theme (it stayed white in
+   dark mode under near-white headings). Two classes: above MUI's Card. */
+.onboarding-wizard.MuiCard-root {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    border: 1px solid var(--border-default);
+    box-shadow: var(--shadow-pop);
+}
+
+.onboarding-wizard.MuiCard-root:hover {
+    box-shadow: var(--shadow-dialog);
 }
 
 .onboarding-wizard.minimized {
@@ -36,26 +42,16 @@
     min-height: 100px;
 }
 
-/* Step icon styling */
-.step-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 80px;
-    height: 80px;
-    border-radius: 16px;
-    background: linear-gradient(135deg, rgba(33, 150, 243, 0.1) 0%, rgba(33, 150, 243, 0.05) 100%);
+/* The current step's card, inside the panel */
+.onboarding-wizard .MuiPaper-outlined {
+    background: var(--bg-sunken);
+    color: var(--text-primary);
+    border-color: var(--border-default);
 }
 
-/* Current step card */
-.current-step-card {
-    background: linear-gradient(135deg, rgba(33, 150, 243, 0.05) 0%, rgba(156, 39, 176, 0.03) 100%);
-    border-color: rgba(33, 150, 243, 0.2);
-    transition: all 0.3s ease;
-}
-
-.current-step-card:hover {
-    border-color: rgba(33, 150, 243, 0.4);
+/* Named under the dots on phones only */
+.onboarding-wizard .onboarding-step-now {
+    display: none;
 }
 
 /* Stepper customization */
@@ -113,12 +109,12 @@
 
 /* Chip styling for completed steps */
 .onboarding-wizard .MuiChip-colorSuccess {
-    background-color: rgba(76, 175, 80, 0.1);
-    color: #2e7d32;
+    background-color: var(--tone-green-soft);
+    color: var(--tone-green-text);
 }
 
 .onboarding-wizard .MuiChip-colorSuccess .MuiChip-icon {
-    color: #4caf50;
+    color: var(--tone-green-text);
 }
 
 /* Animation for entrance */
@@ -138,22 +134,6 @@
     animation: slideInUp 0.4s ease-out;
 }
 
-/* Dark mode support */
-@media (prefers-color-scheme: dark) {
-    .onboarding-wizard {
-        background: linear-gradient(145deg, #1e1e1e 0%, #2d2d2d 100%);
-        border-color: rgba(255, 255, 255, 0.1);
-    }
-
-    .step-icon {
-        background: linear-gradient(135deg, rgba(33, 150, 243, 0.2) 0%, rgba(33, 150, 243, 0.1) 100%);
-    }
-
-    .current-step-card {
-        background: linear-gradient(135deg, rgba(33, 150, 243, 0.1) 0%, rgba(156, 39, 176, 0.05) 100%);
-    }
-}
-
 /* Responsive adjustments */
 @media (max-width: 600px) {
     .onboarding-wizard {
@@ -162,14 +142,18 @@
         width: 100%;
         max-width: 100%;
         border-radius: 16px 16px 0 0;
+        /* It covered the whole first screen: the page stays in sight. */
+        max-height: 75vh;
     }
 
-    .step-icon {
-        width: 60px;
-        height: 60px;
+    .onboarding-wizard .MuiStepLabel-labelContainer {
+        display: none;
     }
 
-    .step-icon svg {
-        font-size: 32px !important;
+    .onboarding-wizard .onboarding-step-now {
+        display: block;
+        margin-bottom: 16px;
+        text-align: center;
+        color: var(--text-secondary);
     }
 }

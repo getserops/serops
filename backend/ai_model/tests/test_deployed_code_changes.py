@@ -101,3 +101,26 @@ class DeployedCodeChangesTests(TestCase):
         summary = self._commit('8' * 40, hours_ago=1).get_summary_for_ai()
         self.assertNotIn('deployed_at', summary)
         self.assertNotIn('deployed_to', summary)
+
+    def test_a_summary_says_whether_the_diff_was_read(self):
+        """Review week S10: a commit whose diff was never fetched showed as
+        "0 files +0 -0", like an empty commit. The batch's copy now says
+        whether the diff had been read when the copy was taken."""
+        change = self._commit('9' * 40, hours_ago=1)
+        self.assertIs(change.get_summary_for_ai()['diff_fetched'], False)
+
+        change.diff_fetched = True
+        change.diff_summary = {'files': [{'path': 'values.yaml', 'diff_preview': '-a\n+b'}]}
+        change.files_changed, change.additions, change.deletions = 1, 1, 1
+        change.save()
+        summary = change.get_summary_for_ai()
+        self.assertIs(summary['diff_fetched'], True)
+        self.assertEqual(summary['stats'], {'files': 1, 'additions': 1, 'deletions': 1})
+
+    def test_the_diff_fetched_flag_does_not_change_the_prompt(self):
+        from ai_model.diff_selection import build_code_changes_section
+        summary = self._commit('7' * 40, hours_ago=1).get_summary_for_ai()
+        without = {k: v for k, v in summary.items() if k != 'diff_fetched'}
+        lines = ['ERROR payment failed']
+        self.assertEqual(build_code_changes_section([summary], lines),
+                         build_code_changes_section([without], lines))

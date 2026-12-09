@@ -86,7 +86,7 @@ id, no query string, no search or chat text. Do Not Track is respected.
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `SEROPS_VERSION` | No | `1.5.7` | Version tag for SerOps Docker images (backend + frontend) |
+| `SEROPS_VERSION` | No | `1.5.8` | Version tag for SerOps Docker images (backend + frontend) |
 | `SEROPS_BACKEND_IMAGE` | No | `ghcr.io/getserops/backend:${SEROPS_VERSION}` | Full backend image reference, for pulling from your own registry mirror (quick-start `docker-compose.yml`) |
 | `SEROPS_FRONTEND_IMAGE` | No | `ghcr.io/getserops/frontend:${SEROPS_VERSION}` | Full frontend image reference, for pulling from your own registry mirror (quick-start `docker-compose.yml`) |
 

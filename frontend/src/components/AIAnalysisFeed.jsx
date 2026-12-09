@@ -12,7 +12,7 @@ import './overview/Overview.css';
 // Five rows: when, the sentence (two lines), the severity (1.5.6).
 const FEED_SIZE = 5;
 
-const AIAnalysisFeed = ({ data, loading }) => {
+const AIAnalysisFeed = ({ data, loading, listTotal }) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
 
@@ -36,7 +36,10 @@ const AIAnalysisFeed = ({ data, loading }) => {
         );
     }
 
-    const { feed = [], total_analyses = 0 } = data || {};
+    const { feed = [], total_analyses: feedTotal = 0 } = data || {};
+    // The Analyses page's own count when known: the feed's counts only the
+    // analyses with text, and the page lists every one (12 here, 14 there).
+    const total_analyses = Number.isFinite(listTotal) ? listTotal : feedTotal;
 
     if (feed.length === 0) {
         return (

@@ -7,6 +7,16 @@ starting from `v1.0.0` (see [versioning guide](https://serops.ai/docs/deployment
 
 ## [Unreleased]
 
+## [1.5.8] - 2026-12-09
+
+### Changed
+
+- **Demo seed** (`seed_demo_org`): a project's services also include every workload its seeded metrics show per service (`project_services` in `Data/demo_seed_loader.py`), except `default`, the key of series with no service label. A demo project listed fewer services than its Metrics page showed. No change outside the demo organisation.
+
+### Fixed
+
+- **Code changes, diff not read**: a batch's copy of a commit (`CodeChange.get_summary_for_ai`) carries `diff_fetched`, so the screen can tell a commit whose diff SerOps never read from an empty commit. The prompt reads named keys only and is unchanged. No migration.
+
 ## [1.5.7] - 2026-12-08
 
 ### Changed

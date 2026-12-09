@@ -237,7 +237,7 @@ export default function OnboardingWizard({ onComplete, onSkip }) {
                 </Box>
 
                 {/* Stepper */}
-                <Stepper activeStep={currentIndex} alternativeLabel sx={{ mb: 4 }}>
+                <Stepper activeStep={currentIndex} alternativeLabel sx={{ mb: { xs: 1, sm: 4 } }}>
                     {HEADER_STEPS.map((s) => {
                         const isCompleted = status?.completed_steps?.includes(s.code)
                             || status?.skipped_steps?.includes(s.code);
@@ -250,6 +250,15 @@ export default function OnboardingWizard({ onComplete, onSkip }) {
                         );
                     })}
                 </Stepper>
+                {/* Phones: the seven labels do not fit, so the dots stand alone
+                    and the current step is named here (hidden above 600 px). */}
+                <Typography variant="caption" component="p" className="onboarding-step-now">
+                    {t('onboarding.stepOf', {
+                        n: Math.min(currentIndex + 1, HEADER_STEPS.length),
+                        total: HEADER_STEPS.length,
+                        name: t(HEADER_STEPS[currentIndex].labelKey),
+                    })}
+                </Typography>
 
                 {/* Current step body */}
                 {renderStepBody(currentStep, status, actions)}

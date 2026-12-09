@@ -425,6 +425,8 @@
 .cc-sha { padding: 1px 6px; border-radius: 4px; background: var(--bg-surface); color: var(--text-primary); font-size: 12px; }
 .cc-stats { display: flex; align-items: center; gap: 10px; flex-shrink: 0; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .cc-files { display: inline-flex; align-items: center; gap: 5px; font-weight: 500; color: var(--text-secondary); }
+.cc-nodiff { font-style: italic; }
+.cc-unread-note { margin: -4px 0 16px; font-size: var(--text-xs); color: var(--text-secondary); }
 @media (max-width: 767px) {
   .cc-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cc-item { flex-direction: column; gap: 8px; padding: 12px 16px; }

@@ -21,6 +21,7 @@ import "./Data.css";
 import { useQuery } from "@tanstack/react-query";
 import { batchTrigger, sentinelOutcome, sentinelReasonLabels } from "../utils/batchTrigger";
 import { formatAbsolute, formatRelative } from '../utils/dates';
+import { SAMPLE_PATH } from "../sample/sampleIncident";
 
 const Data = () => {
   const { t } = useTranslation();
@@ -598,11 +599,17 @@ const Data = () => {
                 </Dropdown.Menu>
               </Dropdown>
 
-              <Dropdown className="filter-dropdown">
+              {/* Greyed until a row is ticked: say so. A disabled button gets
+                  no hover, so the reason sits on its wrapper. */}
+              <Dropdown
+                className="filter-dropdown"
+                title={!isAnyBatchSelected && !isAnalyzing ? t('data.analyzeNeedsSelection') : undefined}
+              >
                 <Dropdown.Toggle
                   variant={isAnyBatchSelected ? "primary" : "light"}
                   disabled={!isAnyBatchSelected || isAnalyzing}
                   className={isAnyBatchSelected ? "action-btn" : ""}
+                  aria-describedby={!isAnyBatchSelected && !isAnalyzing ? "analyze-needs-selection" : undefined}
                 >
                   {isAnalyzing ? (
                     <>
@@ -618,6 +625,9 @@ const Data = () => {
                     </>
                   )}
                 </Dropdown.Toggle>
+                {!isAnyBatchSelected && !isAnalyzing && (
+                  <span id="analyze-needs-selection" className="visually-hidden">{t('data.analyzeNeedsSelection')}</span>
+                )}
                 <Dropdown.Menu>
                   <Dropdown.Header>{t('data.menu.rerunPrimaryHeader')}</Dropdown.Header>
                   {availableModels.length > 0 ? (
@@ -692,6 +702,13 @@ const Data = () => {
                     <tr>
                       <td colSpan="10" className="table-loading">
                         <p>{t('data.noBatches')}</p>
+                        {/* Nothing yet, not nothing matching: say how they come. */}
+                        {!debouncedSearch && selectedProject === 'all' && selectedEnvironment === 'all' && (
+                          <p className="data-empty-next">
+                            {t('dashboard.noAnalysisData')}{' '}
+                            <Link to={SAMPLE_PATH}>{t('onboarding.viewSample')}</Link>
+                          </p>
+                        )}
                       </td>
                     </tr>
                   ) : (
@@ -818,74 +835,77 @@ const Data = () => {
             </div>
             </div>
 
-            <div className="pagination-footer">
-              <div className="pagination-info">
-                {pagination && typeof pagination.offset !== 'undefined' ? (
-                  <>
-                    {t('common.showing')} <strong>{pagination.offset + 1}-{Math.min(pagination.offset + data.length, pagination.total)}</strong> {t('common.of')} <strong>{pagination.total}</strong>
-                  </>
-                ) : (
-                  <>{t('data.pageN', { page: currentPage })}</>
-                )}
-              </div>
+            {/* "Showing 1-0 of 0" under an empty list said nothing. */}
+            {!(pagination && pagination.total === 0) && (
+              <div className="pagination-footer">
+                <div className="pagination-info">
+                  {pagination && typeof pagination.offset !== 'undefined' ? (
+                    <>
+                      {t('common.showing')} <strong>{pagination.offset + 1}-{Math.min(pagination.offset + data.length, pagination.total)}</strong> {t('common.of')} <strong>{pagination.total}</strong>
+                    </>
+                  ) : (
+                    <>{t('data.pageN', { page: currentPage })}</>
+                  )}
+                </div>
 
-              <div className="modern-pagination">
-                <button
-                  className="page-btn"
-                  onClick={prevPage}
-                  disabled={currentPage === 1}
-                >
-                  &lt;
-                </button>
+                <div className="modern-pagination">
+                  <button
+                    className="page-btn"
+                    onClick={prevPage}
+                    disabled={currentPage === 1}
+                  >
+                    &lt;
+                  </button>
 
-                {/* Dynamic Pagination Buttons */}
-                {(() => {
-                  const pages = [];
-                  const maxVisible = 5;
+                  {/* Dynamic Pagination Buttons */}
+                  {(() => {
+                    const pages = [];
+                    const maxVisible = 5;
 
-                  if (totalPages <= 7) {
-                    for (let i = 1; i <= totalPages; i++) pages.push(i);
-                  } else {
-                    pages.push(1);
+                    if (totalPages <= 7) {
+                      for (let i = 1; i <= totalPages; i++) pages.push(i);
+                    } else {
+                      pages.push(1);
 
-                    if (currentPage > 3) pages.push("...");
+                      if (currentPage > 3) pages.push("...");
 
-                    let start = Math.max(2, currentPage - 1);
-                    let end = Math.min(totalPages - 1, currentPage + 1);
+                      let start = Math.max(2, currentPage - 1);
+                      let end = Math.min(totalPages - 1, currentPage + 1);
 
-                    if (currentPage <= 3) {
-                      end = 4;
-                    } else if (currentPage >= totalPages - 2) {
-                      start = totalPages - 3;
+                      if (currentPage <= 3) {
+                        end = 4;
+                      } else if (currentPage >= totalPages - 2) {
+                        start = totalPages - 3;
+                      }
+
+                      for (let i = start; i <= end; i++) pages.push(i);
+
+                      if (currentPage < totalPages - 2) pages.push("...");
+
+                      pages.push(totalPages);
                     }
 
-                    for (let i = start; i <= end; i++) pages.push(i);
-
-                    if (currentPage < totalPages - 2) pages.push("...");
-
-                    pages.push(totalPages);
-                  }
-
-                  return pages.map((page, index) => (
-                    <button
-                      key={index}
-                      className={`page-btn ${page === currentPage ? "active" : ""} ${page === "..." ? "dots" : ""}`}
-                      onClick={() => typeof page === "number" && goToPage(page)}
-                      disabled={page === "..."}
-                    >
-                      {page}
-                    </button>
-                  ));
-                })()}
-                <button
-                  className="page-btn"
-                  onClick={nextPage}
-                  disabled={currentPage === totalPages}
-                >
-                  &gt;
-                </button>
+                    return pages.map((page, index) => (
+                      <button
+                        key={index}
+                        className={`page-btn ${page === currentPage ? "active" : ""} ${page === "..." ? "dots" : ""}`}
+                        onClick={() => typeof page === "number" && goToPage(page)}
+                        disabled={page === "..."}
+                      >
+                        {page}
+                      </button>
+                    ));
+                  })()}
+                  <button
+                    className="page-btn"
+                    onClick={nextPage}
+                    disabled={currentPage === totalPages}
+                  >
+                    &gt;
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
           </>
         )}
         <Outlet />

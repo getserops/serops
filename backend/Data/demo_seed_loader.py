@@ -206,13 +206,24 @@ def dump_replaced_values(seeds):
     return json.dumps(replaced_values(seeds), indent=1, sort_keys=True, ensure_ascii=False) + '\n'
 
 
+# The per-service metrics key of the series that carry no service label
+# (integrations/metrics_processing.py): not a service.
+NO_SERVICE_KEY = 'default'
+
+
 def project_services(seeds):
     """``{project key: sorted service names}``: the services the analyses of a
-    project name, in their logs, their issues and their trace snapshot."""
+    project name, in their logs, their issues and their trace snapshot, and
+    every workload their metrics show per service. Without the last, the
+    project listed 6 services while its Metrics page showed 12 (review week
+    S9)."""
     services = {}
     for _, doc in seeds:
         names = services.setdefault(doc['project']['key'], set())
         data = doc['batch'].get('data') or {}
+        per_service = (data.get('metrics_summary') or {}).get('per_service') or {}
+        for by_service in per_service.values():
+            names.update(name for name in by_service or {} if name != NO_SERVICE_KEY)
         for line in data.get('logs') or []:
             source = line.get('_source') or {}
             names.add(source.get('service_name') or source.get('service'))

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import Sidebar from "./Sidebar";
 import Navbar from "./Navbar";
 import DashboardService from "../services/dash.service";
+import DataService from "../services/data.service";
 import { useCluster } from "../context/ClusterContext";
 import useFilterUrlSync from "../hooks/useFilterUrlSync";
 import { useQuery } from "@tanstack/react-query";
@@ -21,6 +22,7 @@ import AIAnalysisFeed from "./AIAnalysisFeed";
 import NeedsAttention from "./NeedsAttention";
 import CommandPalette from "./CommandPalette";
 import { OnboardingWizard, OnboardingResumeChip } from "./onboarding";
+import OnboardingTheme from "./onboarding/OnboardingTheme";
 import DemoBanner from './DemoBanner';
 import PhoneCollapse from './PhoneCollapse';
 import { usePermissions } from '../utils/permissions';
@@ -95,6 +97,14 @@ const Dashboard = () => {
     staleTime: 60 * 1000,
     refetchInterval: 60 * 1000,
   });
+  // The count the Analyses page shows ("of N"), so "View all N" opens N.
+  const { data: analysesTotal } = useQuery({
+    queryKey: ["analyses-total", environment, clusterId],
+    queryFn: () => DataService.getBatchTotal({ environment, cluster: clusterId }),
+    staleTime: 60 * 1000,
+    refetchInterval: 60 * 1000,
+    retry: false,
+  });
 
   // No empty Recent Deployments panel: the analyses take the width. Hidden
   // for the demo user when there is nothing to list, and when CI/CD is
@@ -158,7 +168,7 @@ const Dashboard = () => {
                 <ServicesPanel data={serviceHealthData} loading={loadingServiceHealth} />
               </PhoneCollapse>
               <PhoneCollapse phone={isPhone} title={t('dashboard.glance.recentAnalyses')}>
-                <AIAnalysisFeed data={analysisFeedData} loading={loadingFeed} />
+                <AIAnalysisFeed data={analysisFeedData} loading={loadingFeed} listTotal={analysesTotal} />
               </PhoneCollapse>
             </div>
 
@@ -191,14 +201,17 @@ const Dashboard = () => {
       {/* Onboarding wizard — shows for orgs still in setup.
           When the user dismisses, we swap the wizard for a small
           persistent chip (below) so setup isn't silently forgotten. */}
-      {canSetUp && showOnboarding && (
-        <OnboardingWizard
-          onComplete={() => setShowOnboarding(false)}
-          onSkip={() => setShowOnboarding(false)}
-        />
-      )}
-      {canSetUp && !showOnboarding && (
-        <OnboardingResumeChip onResume={() => setShowOnboarding(true)} />
+      {canSetUp && (
+        <OnboardingTheme>
+          {showOnboarding ? (
+            <OnboardingWizard
+              onComplete={() => setShowOnboarding(false)}
+              onSkip={() => setShowOnboarding(false)}
+            />
+          ) : (
+            <OnboardingResumeChip onResume={() => setShowOnboarding(true)} />
+          )}
+        </OnboardingTheme>
       )}
     </div>
   );

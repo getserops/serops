@@ -253,6 +253,7 @@
     "search": "Search",
     "searchPlaceholder": "Search analyses...",
     "analyzeWithAI": "Analyze with AI",
+    "analyzeNeedsSelection": "Tick one or more analyses in the list first.",
     "environment": "Environment",
     "allEnvironments": "All Environments",
     "production": "Production",
@@ -1005,6 +1006,8 @@
     "allAuthors": "All Authors",
     "noChangesFound": "No Code Changes Found",
     "noCommitsRecorded": "No commits were recorded in this batch's time window.",
+    "loadFailed": "Code changes could not be loaded",
+    "loadFailedHint": "Reload the page to try again.",
     "totalCommits": "Total Commits",
     "filesChanged": "Files Changed",
     "additions": "Additions",
@@ -1012,7 +1015,10 @@
     "recentCommits": "Recent Commits",
     "unknown": "unknown",
     "noMessage": "No message",
-    "files": "files"
+    "files": "files",
+    "diffNotRead": "diff not read",
+    "diffNotReadNote_one": "The diff of {{count}} commit was not read: the totals leave it out.",
+    "diffNotReadNote_other": "The diffs of {{count}} commits were not read: the totals leave them out."
   },
   "metricsDetail": {
     "title": "Metrics",
@@ -2452,6 +2458,7 @@
     "loading": "Loading",
     "setupProgress": "Setup progress",
     "setupPercent": "Setup — {{percent}}%",
+    "stepOf": "Step {{n}} of {{total}}: {{name}}",
     "clickToExpand": "Click to expand",
     "title": "Getting Started",
     "subtitle": "Connect the pieces so we can run your first AI analysis.",
